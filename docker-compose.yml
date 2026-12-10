@@ -1,0 +1,42 @@
+# The whole stack with demo data:
+#   docker compose up -d --build --wait
+#   cd api && pnpm install && pnpm demo
+#
+# Without ANTHROPIC_API_KEY the extractor runs the offline rules baseline, which reads the sample
+# invoices in evals/invoices. With a key it uses Claude and reads any invoice, scans included.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ap
+      POSTGRES_PASSWORD: ap
+      POSTGRES_DB: ap
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ap']
+      interval: 2s
+      retries: 30
+
+  extractor:
+    build: ./extractor
+    environment:
+      EXTRACTOR_MODE: ${EXTRACTOR_MODE:-auto}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
+    ports:
+      - '8000:8000'
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://ap:ap@postgres:5432/ap
+      EXTRACTOR_URL: http://extractor:8000
+      SEED_DEMO_DATA: 'true'
+      DATEV_CONSULTANT_NUMBER: ${DATEV_CONSULTANT_NUMBER:-1001}
+      DATEV_CLIENT_NUMBER: ${DATEV_CLIENT_NUMBER:-1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      extractor:
+        condition: service_healthy
+    ports:
+      - '3000:3000'

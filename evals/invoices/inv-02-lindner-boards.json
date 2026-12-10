@@ -1,0 +1,31 @@
+{
+  "invoiceNumber": "RE-2026-1203",
+  "invoiceDate": "2026-12-09",
+  "dueDate": "2027-01-08",
+  "supplierName": "Baustoffe Lindner GmbH",
+  "supplierVatId": "DE287654324",
+  "supplierIban": "DE13720500004471230085",
+  "poNumber": "PO-2026-0102",
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": "DA-1200",
+      "description": "Dämmplatte EPS 035, 120 mm",
+      "quantity": "80",
+      "unitPrice": "11.20",
+      "vatRate": "19",
+      "netAmount": "896.00"
+    },
+    {
+      "sku": "PU-0750",
+      "description": "PU-Schaum 750 ml",
+      "quantity": "24",
+      "unitPrice": "7.40",
+      "vatRate": "19",
+      "netAmount": "177.60"
+    }
+  ],
+  "netTotal": "1073.60",
+  "vatTotal": "203.98",
+  "grossTotal": "1277.58"
+}

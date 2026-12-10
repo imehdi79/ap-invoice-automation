@@ -1,0 +1,23 @@
+{
+  "invoiceNumber": "RE-2026-1187",
+  "invoiceDate": "2026-12-10",
+  "dueDate": "2027-01-09",
+  "supplierName": "Baustoffe Lindner GmbH",
+  "supplierVatId": "DE287654324",
+  "supplierIban": "DE13720500004471230085",
+  "poNumber": "PO-2026-0101",
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": "ZE-4250",
+      "description": "Zement CEM II 25 kg",
+      "quantity": "40",
+      "unitPrice": "6.90",
+      "vatRate": "19",
+      "netAmount": "276.00"
+    }
+  ],
+  "netTotal": "276.00",
+  "vatTotal": "52.44",
+  "grossTotal": "328.44"
+}

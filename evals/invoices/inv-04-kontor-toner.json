@@ -1,0 +1,39 @@
+{
+  "invoiceNumber": "RE 2026.0412",
+  "invoiceDate": "2026-12-08",
+  "dueDate": "2027-01-07",
+  "supplierName": "Kontor Bürobedarf GmbH",
+  "supplierVatId": "DE814526379",
+  "supplierIban": "DE84370400445320130000",
+  "poNumber": "PO-2026-0201",
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": "PA-A4-500",
+      "description": "Kopierpapier A4 80 g, 500 Blatt",
+      "quantity": "20",
+      "unitPrice": "4.99",
+      "vatRate": "19",
+      "netAmount": "99.80"
+    },
+    {
+      "sku": "TO-415-BK",
+      "description": "Toner TK-415 schwarz",
+      "quantity": "4",
+      "unitPrice": "94.50",
+      "vatRate": "19",
+      "netAmount": "378.00"
+    },
+    {
+      "sku": "BU-BR-26",
+      "description": "Fachbuch Baurecht 2026",
+      "quantity": "1",
+      "unitPrice": "39.90",
+      "vatRate": "7",
+      "netAmount": "39.90"
+    }
+  ],
+  "netTotal": "517.70",
+  "vatTotal": "93.57",
+  "grossTotal": "611.27"
+}

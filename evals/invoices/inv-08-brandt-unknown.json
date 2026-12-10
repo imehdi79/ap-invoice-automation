@@ -1,0 +1,31 @@
+{
+  "invoiceNumber": "EB-55120",
+  "invoiceDate": "2026-12-07",
+  "dueDate": "2026-12-21",
+  "supplierName": "Elektro Brandt GmbH",
+  "supplierVatId": "DE265193841",
+  "supplierIban": "DE14760501011129384750",
+  "poNumber": null,
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": "PR-DGUV3",
+      "description": "Prüfung ortsveränderlicher Geräte (DGUV V3)",
+      "quantity": "1",
+      "unitPrice": "180.00",
+      "vatRate": "19",
+      "netAmount": "180.00"
+    },
+    {
+      "sku": "PR-PROT",
+      "description": "Prüfprotokoll je Gerät",
+      "quantity": "24",
+      "unitPrice": "2.50",
+      "vatRate": "19",
+      "netAmount": "60.00"
+    }
+  ],
+  "netTotal": "240.00",
+  "vatTotal": "45.60",
+  "grossTotal": "285.60"
+}

@@ -1,0 +1,31 @@
+{
+  "invoiceNumber": "RE-2026-1215",
+  "invoiceDate": "2026-12-10",
+  "dueDate": "2027-01-09",
+  "supplierName": "Baustoffe Lindner GmbH",
+  "supplierVatId": "DE287654324",
+  "supplierIban": "DE13720500004471230085",
+  "poNumber": "PO-2026-0103",
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": "FL-6060",
+      "description": "Feinsteinzeug 60x60 grau",
+      "quantity": "12.5",
+      "unitPrice": "24.50",
+      "vatRate": "19",
+      "netAmount": "306.25"
+    },
+    {
+      "sku": "SC-0440",
+      "description": "Schrauben 4x40 verzinkt",
+      "quantity": "2000",
+      "unitPrice": "0.0125",
+      "vatRate": "19",
+      "netAmount": "25.00"
+    }
+  ],
+  "netTotal": "331.25",
+  "vatTotal": "62.94",
+  "grossTotal": "394.19"
+}

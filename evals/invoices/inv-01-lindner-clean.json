@@ -1,0 +1,39 @@
+{
+  "invoiceNumber": "RE-2026-1187",
+  "invoiceDate": "2026-12-08",
+  "dueDate": "2027-01-07",
+  "supplierName": "Baustoffe Lindner GmbH",
+  "supplierVatId": "DE287654324",
+  "supplierIban": "DE13720500004471230085",
+  "poNumber": "PO-2026-0101",
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": "ZE-4250",
+      "description": "Zement CEM II 25 kg",
+      "quantity": "40",
+      "unitPrice": "6.90",
+      "vatRate": "19",
+      "netAmount": "276.00"
+    },
+    {
+      "sku": "FL-6060",
+      "description": "Feinsteinzeug 60x60 grau",
+      "quantity": "120",
+      "unitPrice": "24.50",
+      "vatRate": "19",
+      "netAmount": "2940.00"
+    },
+    {
+      "sku": "KL-0025",
+      "description": "Fliesenkleber flexibel 25 kg",
+      "quantity": "30",
+      "unitPrice": "18.75",
+      "vatRate": "19",
+      "netAmount": "562.50"
+    }
+  ],
+  "netTotal": "3778.50",
+  "vatTotal": "717.92",
+  "grossTotal": "4496.42"
+}

@@ -1,0 +1,23 @@
+{
+  "invoiceNumber": "RE 2026.0451",
+  "invoiceDate": "2026-12-03",
+  "dueDate": "2027-01-02",
+  "supplierName": "Kontor Bürobedarf GmbH",
+  "supplierVatId": "DE814526379",
+  "supplierIban": "DE84370400445320130000",
+  "poNumber": null,
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": "ZS-BW-27",
+      "description": "Fachzeitschrift Bauwelt, Jahresabo 2027",
+      "quantity": "1",
+      "unitPrice": "189.00",
+      "vatRate": "7",
+      "netAmount": "189.00"
+    }
+  ],
+  "netTotal": "189.00",
+  "vatTotal": "13.23",
+  "grossTotal": "202.23"
+}

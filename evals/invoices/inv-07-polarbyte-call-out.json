@@ -1,0 +1,23 @@
+{
+  "invoiceNumber": "INV-PB-2026-121",
+  "invoiceDate": "2026-12-10",
+  "dueDate": "2026-12-24",
+  "supplierName": "Polar Byte IT GmbH",
+  "supplierVatId": "DE319402758",
+  "supplierIban": "DE09100100100284620118",
+  "poNumber": null,
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": null,
+      "description": "On-site support, network outage (hours)",
+      "quantity": "3",
+      "unitPrice": "95.00",
+      "vatRate": "19",
+      "netAmount": "285.00"
+    }
+  ],
+  "netTotal": "285.00",
+  "vatTotal": "54.15",
+  "grossTotal": "339.15"
+}

@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "invoice-extractor"
+version = "0.1.0"
+description = "Turns supplier invoice PDFs into structured data, with Claude or an offline rules baseline."
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+  "anthropic>=0.75",
+  "fastapi>=0.120",
+  "pydantic>=2.11",
+  "pypdf>=6.0",
+  "python-multipart>=0.0.20",
+  "uvicorn>=0.38",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx>=0.28",
+  "pytest>=8.4",
+  "reportlab>=4.4",
+  "ruff>=0.14",
+]
+
+[tool.setuptools]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

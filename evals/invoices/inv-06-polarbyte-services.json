@@ -1,0 +1,31 @@
+{
+  "invoiceNumber": "INV-PB-2026-118",
+  "invoiceDate": "2026-12-09",
+  "dueDate": "2027-01-08",
+  "supplierName": "Polar Byte IT GmbH",
+  "supplierVatId": "DE319402758",
+  "supplierIban": "DE09100100100284620118",
+  "poNumber": "PO-2026-0301",
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": "SV-WART-12",
+      "description": "Wartung Server und Netzwerk, Dezember 2026",
+      "quantity": "1",
+      "unitPrice": "450.00",
+      "vatRate": "19",
+      "netAmount": "450.00"
+    },
+    {
+      "sku": "LIC-OFF-25",
+      "description": "Office-Lizenzen, 25 Nutzer, Dezember 2026",
+      "quantity": "25",
+      "unitPrice": "11.70",
+      "vatRate": "19",
+      "netAmount": "292.50"
+    }
+  ],
+  "netTotal": "742.50",
+  "vatTotal": "141.08",
+  "grossTotal": "883.58"
+}

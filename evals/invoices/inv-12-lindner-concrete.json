@@ -1,0 +1,31 @@
+{
+  "invoiceNumber": "RE-2026-1240",
+  "invoiceDate": "2026-12-02",
+  "dueDate": "2027-01-01",
+  "supplierName": "Baustoffe Lindner GmbH",
+  "supplierVatId": "DE287654324",
+  "supplierIban": "DE13720500004471230085",
+  "poNumber": "PO-2026-0104",
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": "BT-2530",
+      "description": "Transportbeton C25/30",
+      "quantity": "38.5",
+      "unitPrice": "132.00",
+      "vatRate": "19",
+      "netAmount": "5082.00"
+    },
+    {
+      "sku": "PE-0001",
+      "description": "Pumpeneinsatz Autobetonpumpe",
+      "quantity": "1",
+      "unitPrice": "680.00",
+      "vatRate": "19",
+      "netAmount": "680.00"
+    }
+  ],
+  "netTotal": "5762.00",
+  "vatTotal": "1094.78",
+  "grossTotal": "6856.78"
+}

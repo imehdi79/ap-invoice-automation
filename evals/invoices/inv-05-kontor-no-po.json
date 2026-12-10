@@ -1,0 +1,31 @@
+{
+  "invoiceNumber": "RE 2026.0433",
+  "invoiceDate": "2026-12-10",
+  "dueDate": "2027-01-09",
+  "supplierName": "Kontor Bürobedarf GmbH",
+  "supplierVatId": "DE814526379",
+  "supplierIban": "DE84370400445320130000",
+  "poNumber": null,
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": "OR-A4-BL",
+      "description": "Ordner A4 breit, blau",
+      "quantity": "10",
+      "unitPrice": "2.35",
+      "vatRate": "19",
+      "netAmount": "23.50"
+    },
+    {
+      "sku": "HN-7676-12",
+      "description": "Haftnotizen 76x76 mm, 12er Pack",
+      "quantity": "3",
+      "unitPrice": "6.80",
+      "vatRate": "19",
+      "netAmount": "20.40"
+    }
+  ],
+  "netTotal": "43.90",
+  "vatTotal": "8.34",
+  "grossTotal": "52.24"
+}
