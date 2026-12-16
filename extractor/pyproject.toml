@@ -7,6 +7,7 @@ name = "invoice-extractor"
 version = "0.1.0"
 description = "Turns supplier invoice PDFs and receipt photos into structured data, with Claude, OpenAI or an offline rules baseline."
 license = "MIT"
+authors = [{ name = "Mehdi Rezaei" }]
 requires-python = ">=3.12"
 dependencies = [
   "anthropic>=0.75",

@@ -247,6 +247,10 @@ Instructions for coding agents are in [AGENTS.md](AGENTS.md).
 - No model eval results are published here yet: the paid runs are done by hand.
 - Every company, VAT ID and IBAN in the samples is invented (with valid check digits).
 
+## Author
+
+Built and maintained by [Mehdi Rezaei](https://github.com/imehdi79).
+
 ## License
 
 MIT
