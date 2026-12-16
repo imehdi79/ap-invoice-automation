@@ -49,7 +49,7 @@ def test_a_transient_failure_is_503_so_the_caller_retries(client: TestClient) ->
     class Down:
         name, model = "claude", "m"
 
-        def extract(self, pdf: bytes):
+        def extract(self, data: bytes, media_type: str):
             raise TransientError("overloaded")
 
     app.dependency_overrides[get_extractor] = Down

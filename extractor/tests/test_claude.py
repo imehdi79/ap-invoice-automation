@@ -35,7 +35,7 @@ def tool_call(payload: dict) -> SimpleNamespace:
 def test_sends_the_pdf_and_forces_the_tool() -> None:
     pdf, truth = load_case("inv-06-polarbyte-services")
     fake = FakeMessages(tool_call(truth))
-    got = ClaudeExtractor("claude-haiku-5-5", messages=fake).extract(pdf)
+    got = ClaudeExtractor("claude-haiku-5-5", messages=fake).extract(pdf).invoice
 
     assert same_numbers(got.model_dump(mode="json", by_alias=True)) == same_numbers(truth)
     request = fake.requests[0]
@@ -48,7 +48,7 @@ def test_sends_the_pdf_and_forces_the_tool() -> None:
 def test_accepts_json_numbers_without_float_noise() -> None:
     _, truth = load_case("inv-04-kontor-toner")
     truth["lines"][0]["unitPrice"] = 4.99
-    got = ClaudeExtractor("m", messages=FakeMessages(tool_call(truth))).extract(b"%PDF-")
+    got = ClaudeExtractor("m", messages=FakeMessages(tool_call(truth))).extract(b"%PDF-").invoice
     assert str(got.lines[0].unit_price) == "4.99"
 
 

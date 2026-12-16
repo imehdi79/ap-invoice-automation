@@ -13,6 +13,7 @@ from typing import Any, Protocol
 import anthropic
 from pydantic import ValidationError
 
+from .base import Extraction, MediaType
 from .errors import ExtractionError, TransientError
 from .schema import ExtractedInvoice
 
@@ -106,7 +107,8 @@ class ClaudeExtractor:
         self.max_tokens = max_tokens
         self._messages = messages or anthropic.Anthropic(max_retries=2).messages
 
-    def extract(self, pdf: bytes) -> ExtractedInvoice:
+    def extract(self, data: bytes, media_type: MediaType = "application/pdf") -> Extraction:
+        pdf = data
         try:
             response = self._messages.create(
                 model=self.model,
@@ -139,8 +141,14 @@ class ClaudeExtractor:
         call = next((b for b in response.content if getattr(b, "type", None) == "tool_use"), None)
         if call is None:
             raise ExtractionError("Claude did not record the invoice.")
+        usage = getattr(response, "usage", None)
         try:
-            return ExtractedInvoice.model_validate(call.input)
+            invoice = ExtractedInvoice.model_validate(call.input)
         except ValidationError as err:
             fields = ", ".join(".".join(str(p) for p in e["loc"]) for e in err.errors()[:5])
             raise ExtractionError(f"Claude's answer does not fit the contract ({fields}).") from err
+        return Extraction(
+            invoice=invoice,
+            input_tokens=getattr(usage, "input_tokens", None),
+            output_tokens=getattr(usage, "output_tokens", None),
+        )

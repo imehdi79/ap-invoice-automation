@@ -5,12 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "invoice-extractor"
 version = "0.1.0"
-description = "Turns supplier invoice PDFs into structured data, with Claude or an offline rules baseline."
+description = "Turns supplier invoice PDFs and receipt photos into structured data, with Claude, OpenAI or an offline rules baseline."
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
   "anthropic>=0.75",
   "fastapi>=0.120",
+  "openai>=2.0",
   "pydantic>=2.11",
   "pypdf>=6.0",
   "python-multipart>=0.0.20",
@@ -20,6 +21,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "httpx>=0.28",
+  "pillow>=11.0",
   "pytest>=8.4",
   "reportlab>=4.4",
   "ruff>=0.14",

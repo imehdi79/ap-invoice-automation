@@ -7,25 +7,19 @@ Status codes tell the caller whether to retry: 413/415/422 mean this file will n
 from __future__ import annotations
 
 import os
+import time
 from datetime import date
 from functools import lru_cache
-from typing import Annotated, Protocol
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 
+from .base import Extractor, sniff
 from .checks import normalize, run_checks
 from .claude import ClaudeExtractor
 from .errors import ExtractionError, TransientError
 from .rules import RulesExtractor
-from .schema import ExtractedInvoice, ExtractionResult
-
-
-class Extractor(Protocol):
-    name: str
-    model: str | None
-
-    def extract(self, pdf: bytes) -> ExtractedInvoice: ...
-
+from .schema import ExtractionResult, Usage
 
 DEFAULT_MODEL = "claude-haiku-5-5"
 MAX_BYTES = int(float(os.environ.get("MAX_UPLOAD_MB", "10")) * 1024 * 1024)
@@ -60,10 +54,13 @@ def extract(
     data = file.file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(413, f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB.")
-    if not data.startswith(b"%PDF-"):
+    media_type = sniff(data)
+    if media_type != "application/pdf":
         raise HTTPException(415, "Upload a PDF.")
+    started = time.perf_counter()
     try:
-        invoice = normalize(extractor.extract(data))
+        extraction = extractor.extract(data, media_type)
+        invoice = normalize(extraction.invoice)
     except ExtractionError as err:
         raise HTTPException(422, str(err)) from err
     except TransientError as err:
@@ -72,5 +69,11 @@ def extract(
         invoice=invoice,
         extractor=extractor.name,
         model=extractor.model,
-        warnings=run_checks(invoice, today=date.today()),
+        warnings=[*extraction.notes, *run_checks(invoice, today=date.today())],
+        usage=Usage(
+            input_tokens=extraction.input_tokens,
+            output_tokens=extraction.output_tokens,
+            cost_usd=None,
+            latency_ms=round((time.perf_counter() - started) * 1000),
+        ),
     )

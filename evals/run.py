@@ -86,7 +86,7 @@ def main() -> int:
         truth = json.loads((ROOT / "invoices" / f"{case_id}.json").read_text("utf-8"))
         error = None
         try:
-            invoice = normalize(extractor.extract((ROOT / "invoices" / f"{case_id}.pdf").read_bytes()))
+            invoice = normalize(extractor.extract((ROOT / "invoices" / f"{case_id}.pdf").read_bytes()).invoice)
             got = invoice.model_dump(mode="json", by_alias=True)
         except (ExtractionError, TransientError) as err:
             got, error = None, str(err)

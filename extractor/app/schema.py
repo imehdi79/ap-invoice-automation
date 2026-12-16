@@ -56,8 +56,18 @@ class ExtractedInvoice(Model):
     gross_total: Dec
 
 
+class Usage(Model):
+    """What one extraction cost. Tokens and cost are null when no model was called (rules)."""
+
+    input_tokens: int | None = Field(ge=0)
+    output_tokens: int | None = Field(ge=0)
+    cost_usd: Dec | None = Field(description="Estimated from the price table in pricing.py; null if unknown.")
+    latency_ms: int = Field(ge=0, description="Wall-clock time of the extraction, in milliseconds.")
+
+
 class ExtractionResult(Model):
     invoice: ExtractedInvoice
-    extractor: Literal["rules", "claude"]
+    extractor: Literal["rules", "claude", "openai"]
     model: str | None
     warnings: list[str]
+    usage: Usage
