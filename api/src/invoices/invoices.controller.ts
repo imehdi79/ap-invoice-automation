@@ -59,9 +59,9 @@ export class InvoicesController {
 
   @Get(':id/file')
   async file(@Param('id') id: string, @Res() res: Response) {
-    const { file_name, file } = await this.invoices.file(id);
+    const { file_name, file, media_type } = await this.invoices.file(id);
     res
-      .type('application/pdf')
+      .type(media_type)
       .setHeader('Content-Disposition', `inline; filename="${file_name.replace(/"/g, '')}"`)
       .send(file);
   }

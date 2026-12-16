@@ -4,12 +4,17 @@ from pathlib import Path
 
 import pytest
 
-SAMPLES = Path(__file__).resolve().parents[2] / "evals" / "invoices"
-CASE_IDS = sorted(p.stem for p in SAMPLES.glob("*.pdf"))
+EVALS = Path(__file__).resolve().parents[2] / "evals"
+SAMPLES = EVALS / "invoices"
+MANIFEST = {case["id"]: case for case in json.loads((EVALS / "manifest.json").read_text("utf-8"))}
+CASE_IDS = sorted(case_id for case_id, case in MANIFEST.items() if case["rules"])
+"""The cases the rules baseline is built to read (text PDFs in German or English)."""
 
 
 def load_case(case_id: str) -> tuple[bytes, dict]:
-    return (SAMPLES / f"{case_id}.pdf").read_bytes(), json.loads((SAMPLES / f"{case_id}.json").read_text("utf-8"))
+    """The sample file (PDF or PNG, see evals/manifest.json) and its ground truth."""
+    file = MANIFEST[case_id]["file"] if case_id in MANIFEST else f"{case_id}.pdf"
+    return (SAMPLES / file).read_bytes(), json.loads((SAMPLES / f"{case_id}.json").read_text("utf-8"))
 
 
 def same_numbers(data: dict) -> dict:

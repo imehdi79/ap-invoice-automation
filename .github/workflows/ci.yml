@@ -10,6 +10,10 @@ on:
         description: Run the extraction evals against Claude (uses the ANTHROPIC_API_KEY secret, costs money)
         type: boolean
         default: false
+      openai_evals:
+        description: Run the extraction evals against OpenAI (uses the OPENAI_API_KEY secret, costs money)
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -104,4 +108,28 @@ jobs:
         with:
           python-version: '3.13'
       - run: pip install -e "extractor[dev]"
-      - run: python evals/run.py --extractor claude --model "${{ vars.EVAL_MODEL || 'claude-haiku-5-5' }}" --min-accuracy 0.95
+      - run: python evals/run.py --extractor claude --model "${{ vars.EVAL_MODEL || 'claude-haiku-5-5' }}" --min-accuracy 0.95 --report
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: claude-eval-report
+          path: evals/results/
+
+  openai-evals:
+    if: github.event_name == 'workflow_dispatch' && inputs.openai_evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pip install -e "extractor[dev]"
+      - run: python evals/run.py --extractor openai --model "${{ vars.OPENAI_EVAL_MODEL || 'gpt-6-luna' }}" --min-accuracy 0.95 --report
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: openai-eval-report
+          path: evals/results/

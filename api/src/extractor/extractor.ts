@@ -1,15 +1,19 @@
 import { ExtractionResultSchema, type ExtractionResult } from '../domain/invoice.js';
+import type { MediaType } from '../domain/media.js';
 import { PermanentError } from '../queue/job-queue.js';
 
-/** Turns a PDF into structured invoice data. The Python service in `extractor/` is the real one. */
+/**
+ * Turns an invoice file (a PDF or a photo) into structured invoice data. The Python service in
+ * `extractor/` is the real one.
+ */
 export abstract class Extractor {
-  abstract extract(fileName: string, pdf: Buffer): Promise<ExtractionResult>;
+  abstract extract(fileName: string, file: Buffer, mediaType: MediaType): Promise<ExtractionResult>;
 }
 
 /**
- * Calls `POST {EXTRACTOR_URL}/extract`. A 4xx means this PDF will never extract (not an invoice,
- * unreadable): that is a PermanentError, so the job is not retried. Timeouts, 5xx and network
- * errors are thrown as ordinary errors and retried with backoff.
+ * Calls `POST {EXTRACTOR_URL}/extract`. A 4xx means this file will never extract (not an invoice,
+ * unreadable, a type it does not take): that is a PermanentError, so the job is not retried.
+ * Timeouts, 5xx and network errors are thrown as ordinary errors and retried with backoff.
  */
 export class HttpExtractor extends Extractor {
   constructor(
@@ -19,9 +23,9 @@ export class HttpExtractor extends Extractor {
     super();
   }
 
-  async extract(fileName: string, pdf: Buffer): Promise<ExtractionResult> {
+  async extract(fileName: string, file: Buffer, mediaType: MediaType): Promise<ExtractionResult> {
     const form = new FormData();
-    form.append('file', new Blob([new Uint8Array(pdf)], { type: 'application/pdf' }), fileName);
+    form.append('file', new Blob([new Uint8Array(file)], { type: mediaType }), fileName);
     const res = await fetch(new URL('/extract', this.baseUrl), {
       method: 'POST',
       body: form,

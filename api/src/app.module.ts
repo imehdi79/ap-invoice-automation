@@ -22,6 +22,7 @@ import { InvoicesController } from './invoices/invoices.controller.js';
 import { InvoicesService } from './invoices/invoices.service.js';
 import { registerPipeline } from './invoices/pipeline.js';
 import { MasterDataController } from './master-data/master-data.controller.js';
+import { MetricsController } from './metrics/metrics.controller.js';
 import { JobQueue } from './queue/job-queue.js';
 import { Worker } from './queue/worker.js';
 
@@ -73,7 +74,13 @@ export class AppModule {
           limits: { fileSize: config.MAX_UPLOAD_MB * 1024 * 1024, files: 1 },
         }),
       ],
-      controllers: [HealthController, InvoicesController, ExportsController, MasterDataController],
+      controllers: [
+        HealthController,
+        InvoicesController,
+        ExportsController,
+        MasterDataController,
+        MetricsController,
+      ],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: Database, useFactory: () => Database.connect(config.DATABASE_URL) },

@@ -2,8 +2,9 @@
 
 Supplier invoices in, DATEV bookings out.
 
-An accounts payable pipeline: it reads supplier invoice PDFs with Claude and checks each one
-against its purchase order and the goods actually received (a three-way match). Anything unusual
+An accounts payable pipeline: it reads supplier invoices and till receipts (PDFs or phone photos,
+in German, Italian or English) with an LLM and checks each one against its purchase order and the
+goods actually received (a three-way match). Anything unusual
 goes to a person to approve, and approved invoices are exported as a DATEV Buchungsstapel that a
 German tax advisor can import.
 
@@ -11,7 +12,7 @@ German tax advisor can import.
 
 ```mermaid
 flowchart LR
-  U[PDF upload] -->|job: extract| X[Extractor<br/>Claude or offline rules]
+  U[PDF or photo upload] -->|job: extract| X[Extractor<br/>Claude, OpenAI or offline rules]
   X -->|job: match| M{Three-way match<br/>order + goods receipt}
   M -->|no exceptions| R[ready]
   M -->|exceptions| N[needs review]
@@ -24,9 +25,16 @@ flowchart LR
 
 ## What it does
 
-- **Reads the invoice.** Claude gets the PDF itself (scans too) and has to answer through a tool
-  with a fixed schema: invoice number, dates, supplier, VAT ID, IBAN, purchase order, lines and
-  totals. An offline rules extractor reads the sample layouts, so everything runs without an API key.
+- **Reads the invoice.** The model gets the PDF or the photo itself and has to answer in a fixed
+  schema: invoice number, dates, supplier, VAT ID, IBAN, purchase order, lines and totals. It
+  records what is printed and never does arithmetic: receipt prices printed with VAT are turned
+  into net amounts in code, and any field the model could not read with certainty sends the
+  invoice to a person instead of being booked on a guess. Claude and OpenAI share one schema and
+  one prompt, so the provider is a setting. An offline rules extractor reads the sample layouts,
+  so everything runs without an API key.
+- **Counts what it costs.** Every extraction stores its model, tokens, estimated cost in USD and
+  latency, and `GET /metrics/extraction` sums them up: cost per document, p50 and p95 latency, and
+  the share of documents sent to review.
 - **Matches it.** The invoice is compared with its purchase order (what was ordered, at what price)
   and the goods receipts (what arrived). Unknown supplier, duplicate invoice number, price above
   the order, VAT rate that differs, goods not received yet, totals that do not add up, an IBAN
@@ -75,16 +83,17 @@ Umsatz (ohne Soll/Haben-Kz);Soll/Haben-Kennzeichen;WKZ Umsatz;Kurs;Basis-Umsatz;
 ...
 ```
 
-Without `ANTHROPIC_API_KEY` the extractor uses the rules baseline, which only knows these sample
-layouts. With a key in `.env` (see `.env.example`) it uses Claude and reads any invoice.
+Without an API key the extractor uses the rules baseline, which only knows these sample layouts.
+With `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` in `.env` (see `.env.example`) it uses that model and
+reads any invoice or receipt. The demo ends with the numbers from `/metrics/extraction`.
 
 ## How it is built
 
 | Part         | What                                                   | Stack                                                 |
 | ------------ | ------------------------------------------------------ | ----------------------------------------------------- |
 | `api/`       | Upload, job queue, match, approvals, DATEV export      | TypeScript, NestJS, PostgreSQL, zod, vitest           |
-| `extractor/` | PDF to structured invoice                              | Python 3.13, FastAPI, pydantic, pypdf, Anthropic SDK  |
-| `evals/`     | 12 sample invoices in 3 layouts, with ground truth     | reportlab (to render them), field-level scoring       |
+| `extractor/` | PDF or photo to structured invoice                     | Python 3.13, FastAPI, pydantic, Anthropic and OpenAI SDKs |
+| `evals/`     | 13 sample invoices and 5 receipt photos, with ground truth | reportlab and Pillow (to render them), field-level scoring |
 | `contracts/` | The JSON Schema both services agree on                 | generated from the pydantic model                     |
 
 A few choices that shape the code (longer notes in [docs/decisions.md](docs/decisions.md)):
@@ -123,7 +132,7 @@ A few choices that shape the code (longer notes in [docs/decisions.md](docs/deci
 | `VAT_RATE_MISMATCH`     |       no        | A line's VAT rate differs from the order line                        |
 | `QUANTITY_NOT_RECEIVED` |       no        | Billed more than received minus what other invoices already billed   |
 | `TOTALS_MISMATCH`       |       no        | Lines, VAT or gross do not add up (2 cents of rounding allowed)      |
-| `EXTRACTION_WARNING`    |       no        | IBAN checksum, VAT ID check digit, a future or inconsistent date     |
+| `EXTRACTION_WARNING`    |       no        | IBAN checksum, VAT ID check digit, a future or inconsistent date, fields the model could not read with certainty |
 
 A blocked invoice is fixed at the source (supplier master data, the order) and matched again, or
 rejected. A goods receipt automatically matches again every waiting invoice on its order.
@@ -131,15 +140,42 @@ rejected. A goods receipt automatically matches again every waiting invoice on i
 ## Extraction and evals
 
 ```bash
-python evals/run.py                                 # rules baseline, free: 282 of 282 fields
-python evals/run.py --extractor claude              # Claude; needs ANTHROPIC_API_KEY, costs money
+python evals/run.py                                  # rules baseline, free: 282 of 282 fields
+python evals/run.py --extractor claude --report      # Claude; needs ANTHROPIC_API_KEY, costs money
+python evals/run.py --extractor openai --report      # OpenAI; needs OPENAI_API_KEY, costs money
 python evals/run.py --extractor claude --model claude-sonnet-5-5
 ```
 
-Each invoice is scored on 11 header fields, the line count, and six fields per line. The rules
-baseline was written for these layouts, so its score is a regression check, not a claim about
-real-world mail. The Claude run is the real measure; CI has it as a manual job so it never spends
-money unasked. To add a case, add it to `evals/cases.py` and run `python evals/generate.py`.
+The eval set has 18 cases, listed in `evals/manifest.json`: 12 German and English supplier
+invoices, one Italian invoice (Partita IVA, IVA 22% and 10%), and five till receipts rendered as
+phone photos, slightly rotated and noisy: German Kassenbons and Italian scontrini, with a weighed
+item and up to two VAT rates. Each case is scored on 11 header fields, the line count, and six
+fields per line. A run prints accuracy overall, per document kind and per language, the fields
+missed most, tokens, cost and p50/p95 latency; `--report` writes the same as a markdown table to
+`evals/results/`.
+
+Receipts print gross prices, the contract carries net ones. The model only reports that prices
+include VAT; the conversion is done in code, per VAT rate, so the net lines, the VAT summary and
+the total add up to the cent (`extractor/app/gross.py`, and the same rule in the eval generator).
+
+The rules baseline was written for the invoice layouts and skips the rest, so its score is a
+regression check, not a claim about real-world mail. The model runs are the real measure; CI has
+them as a manual job so they never spend money unasked. Prices per model are in
+`extractor/app/pricing.py`. To add a case, add it to `evals/cases.py` or `evals/receipts.py` and
+run `python evals/generate.py`.
+
+### In production
+
+The same approach (the model reads, code checks, a person approves what is uncertain) runs every
+day in Saldo, a private bookkeeping app I built for a small construction business: workers
+photograph receipts on site, the app reads them into expenses, flags items that do not add up or
+have no category, and a manager approves them in a queue.
+
+### Where it could earn money
+
+Because every extraction stores its cost and latency, the cost per document is measured, not
+guessed. That makes per-document pricing possible, for example for small businesses or tax
+advisors who still type receipts and invoices in by hand. It is not a product yet.
 
 ## DATEV export
 
@@ -166,10 +202,10 @@ stable `code`.
 
 | Method and path                 | Who      | What                                                       |
 | ------------------------------- | -------- | ---------------------------------------------------------- |
-| `POST /invoices`                | anyone   | Upload a PDF (multipart `file`). The same file twice returns the first upload |
+| `POST /invoices`                | anyone   | Upload a PDF, PNG, JPEG or WebP (multipart `file`). The same file twice returns the first upload |
 | `GET /invoices?status=`         | anyone   | List invoices                                              |
-| `GET /invoices/:id`             | anyone   | Extraction, match, booking proposal and the audit trail    |
-| `GET /invoices/:id/file`        | anyone   | The original PDF                                           |
+| `GET /invoices/:id`             | anyone   | Extraction, model usage, match, booking proposal and the audit trail |
+| `GET /invoices/:id/file`        | anyone   | The original file, with its media type                     |
 | `POST /invoices/:id/approve`    | approver | `{"reason": "..."}`, required when there are exceptions    |
 | `POST /invoices/:id/reject`     | approver | `{"reason": "..."}`                                        |
 | `POST /invoices/:id/rematch`    | anyone   | Match again with today's data, or retry a failed extraction |
@@ -179,6 +215,9 @@ stable `code`.
 | `POST /exports/datev`           | approver | `{"from", "to"}`                                           |
 | `GET /exports`                  | anyone   | Past exports                                               |
 | `GET /exports/:id/file`         | anyone   | The Buchungsstapel CSV                                     |
+| `GET /metrics/extraction`       | anyone   | Extractions, failures, share sent to review, cost and p50/p95 latency, per model |
+
+Any other file type is refused with `415` and the code `UNSUPPORTED_FILE_TYPE`.
 
 ## Development
 
@@ -199,9 +238,13 @@ Instructions for coding agents are in [AGENTS.md](AGENTS.md).
 
 - Authentication is a demo header. A real deployment would put an identity provider in front.
 - PDFs are stored in Postgres. Beyond a demo they belong in object storage.
-- EUR only, one VAT rate per line, invoices only (no credit notes), and no reverse charge (§13b
-  UStG) or intra-EU acquisitions yet.
-- The rules extractor only knows the sample layouts; Claude is the extractor for real invoices.
+- EUR only, one VAT rate per line, no credit notes, and no reverse charge (§13b UStG) or intra-EU
+  acquisitions yet.
+- The rules extractor only knows the sample invoice layouts; a model is the extractor for real
+  invoices and for every photo.
+- Model prices in `pricing.py` are copied by hand from the providers' price lists; check them
+  before trusting a cost figure.
+- No model eval results are published here yet: the paid runs are done by hand.
 - Every company, VAT ID and IBAN in the samples is invented (with valid check digits).
 
 ## License

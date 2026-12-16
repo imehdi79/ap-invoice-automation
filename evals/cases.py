@@ -40,9 +40,18 @@ SUPPLIERS = {
         "vat_id": "DE265193841",
         "iban": "DE14760501011129384750",
     },
+    # Italian supplier for the model-only invoice (layout it-fattura); not in the API's demo seed.
+    "edilcorte": {
+        "name": "Edilcorte Materiali S.r.l.",
+        "street": "Via dell'Artigianato 21",
+        "city": "25030 Castel Mella (BS)",
+        "vat_id": "IT04182370959",
+        "iban": "IT88B0348254620000000418273",
+    },
 }
 
 BUYER = ("Neubau Süd GmbH", "Kirchstraße 5", "86150 Augsburg")
+IT_BUYER = ("Ristrutturazioni Ponte S.r.l.", "Via San Faustino 9", "25122 Brescia (BS)", "IT05276140836")
 
 CENT = Decimal("0.01")
 
@@ -68,7 +77,7 @@ class Line:
 @dataclass
 class Case:
     id: str
-    layout: str  # de-classic | de-compact | en-modern
+    layout: str  # de-classic | de-compact | en-modern | it-fattura
     supplier: str
     number: str
     invoice_date: date
@@ -309,5 +318,23 @@ CASES: list[Case] = [
         ],
         note="Four-digit totals with thousands separators.",
         tags=["formats"],
+    ),
+    Case(
+        "inv-13-edilcorte-fattura",
+        "it-fattura",
+        "edilcorte",
+        "912/2026",
+        D(2026, 12, 11),
+        D(2027, 1, 10),
+        "2026-118",
+        [
+            Line("CEM-325R", "Cemento Portland 32,5 R sacco 25 kg", "60", "6.35", "22", unit="sc"),
+            Line("MF-0825", "Mattone forato 8x25x25", "450", "0.4120", "22", unit="pz"),
+            Line("SB-04BB", "Sabbia lavata 0/4 big bag", "1.5", "48.00", "22", unit="t"),
+            Line("PI-8021", "Porta interna laccata bianca 80x210", "2", "189.00", "10", unit="pz"),
+        ],
+        note="Italian supplier invoice: IVA 22% and 10%, decimal commas, the buyer's Partita IVA "
+        "printed next to the supplier's. Model only; the rules baseline reads German and English.",
+        tags=["model-only", "it"],
     ),
 ]

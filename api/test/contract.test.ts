@@ -10,10 +10,15 @@ import { threeWayMatch } from '../src/domain/match.js';
  */
 const dir = new URL('../../evals/invoices/', import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
+const manifest = JSON.parse(readFileSync(new URL('../manifest.json', dir), 'utf8')) as {
+  id: string;
+}[];
 
 describe('extraction contract', () => {
-  it('has the sample truth files', () => {
-    expect(files.length).toBe(12);
+  it('has a truth file for every case in the manifest', () => {
+    expect(files.map((f) => f.replace(/\.json$/, '')).sort()).toEqual(
+      manifest.map((c) => c.id).sort(),
+    );
   });
 
   it.each(files)('%s parses and its totals add up', (file) => {

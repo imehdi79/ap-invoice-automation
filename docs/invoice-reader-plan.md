@@ -68,3 +68,12 @@ Each task has one owner and touches only its own paths.
 `pnpm check` passes in `api/`, `pytest`, `ruff` and the contract check pass, the rules eval is at
 100% on the cases it can read, and the README matches the behaviour. Model evals are run by hand,
 because they cost money.
+
+## Changes during the build
+
+- Receipts print gross prices. Instead of adding a field to the contract, the model schema
+  (`printed.py`) carries `pricesIncludeVat` and `uncertainFields`, and `gross.py` converts gross to
+  net per VAT rate. The invoice contract did not change.
+- Eval cases are listed in `evals/manifest.json` (outside `evals/invoices/`, because the API parses
+  every JSON file there). The rules baseline skips cases it is not meant to read.
+- The upload error code `NOT_A_PDF` became `UNSUPPORTED_FILE_TYPE`.

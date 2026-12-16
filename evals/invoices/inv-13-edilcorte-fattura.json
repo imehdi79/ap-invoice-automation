@@ -1,0 +1,47 @@
+{
+  "invoiceNumber": "912/2026",
+  "invoiceDate": "2026-12-11",
+  "dueDate": "2027-01-10",
+  "supplierName": "Edilcorte Materiali S.r.l.",
+  "supplierVatId": "IT04182370959",
+  "supplierIban": "IT88B0348254620000000418273",
+  "poNumber": "2026-118",
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": "CEM-325R",
+      "description": "Cemento Portland 32,5 R sacco 25 kg",
+      "quantity": "60",
+      "unitPrice": "6.35",
+      "vatRate": "22",
+      "netAmount": "381.00"
+    },
+    {
+      "sku": "MF-0825",
+      "description": "Mattone forato 8x25x25",
+      "quantity": "450",
+      "unitPrice": "0.4120",
+      "vatRate": "22",
+      "netAmount": "185.40"
+    },
+    {
+      "sku": "SB-04BB",
+      "description": "Sabbia lavata 0/4 big bag",
+      "quantity": "1.5",
+      "unitPrice": "48.00",
+      "vatRate": "22",
+      "netAmount": "72.00"
+    },
+    {
+      "sku": "PI-8021",
+      "description": "Porta interna laccata bianca 80x210",
+      "quantity": "2",
+      "unitPrice": "189.00",
+      "vatRate": "10",
+      "netAmount": "378.00"
+    }
+  ],
+  "netTotal": "1016.40",
+  "vatTotal": "178.25",
+  "grossTotal": "1194.65"
+}

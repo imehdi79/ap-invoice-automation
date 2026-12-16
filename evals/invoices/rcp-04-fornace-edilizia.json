@@ -1,0 +1,47 @@
+{
+  "invoiceNumber": "0312-0118",
+  "invoiceDate": "2026-12-10",
+  "dueDate": null,
+  "supplierName": "LA FORNACE EDILIZIA S.R.L.",
+  "supplierVatId": "IT06523810940",
+  "supplierIban": null,
+  "poNumber": null,
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": null,
+      "description": "CEMENTO 32,5R SACCO 25KG",
+      "quantity": "10",
+      "unitPrice": "5.9016",
+      "vatRate": "22",
+      "netAmount": "59.02"
+    },
+    {
+      "sku": null,
+      "description": "SABBIA LAVATA SACCO 25KG",
+      "quantity": "4",
+      "unitPrice": "3.3607",
+      "vatRate": "22",
+      "netAmount": "13.44"
+    },
+    {
+      "sku": null,
+      "description": "RETE ELETTROSALDATA 2X3M",
+      "quantity": "3",
+      "unitPrice": "10.5738",
+      "vatRate": "22",
+      "netAmount": "31.72"
+    },
+    {
+      "sku": null,
+      "description": "PIATTO DOCCIA 80X120",
+      "quantity": "1",
+      "unitPrice": "149.0909",
+      "vatRate": "10",
+      "netAmount": "149.09"
+    }
+  ],
+  "netTotal": "253.27",
+  "vatTotal": "37.83",
+  "grossTotal": "291.10"
+}
