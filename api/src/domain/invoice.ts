@@ -32,15 +32,30 @@ export const ExtractedInvoiceSchema = z.object({
   grossTotal: decimal,
 });
 
+const tokens = z.number().int().nonnegative().nullable();
+
+/** What one extraction cost. Tokens and cost are null when no model was called (rules). */
+export const UsageSchema = z.object({
+  inputTokens: tokens,
+  outputTokens: tokens,
+  /** Estimated in USD from the extractor's price table; a decimal string, null if unknown. */
+  costUsd: decimal.nullable(),
+  latencyMs: z.number().int().nonnegative(),
+});
+
+export const EXTRACTORS = ['rules', 'claude', 'openai'] as const;
+
 export const ExtractionResultSchema = z.object({
   invoice: ExtractedInvoiceSchema,
-  extractor: z.enum(['rules', 'claude']),
+  extractor: z.enum(EXTRACTORS),
   model: z.string().nullable(),
   warnings: z.array(z.string()),
+  usage: UsageSchema,
 });
 
 export type ExtractedInvoice = z.infer<typeof ExtractedInvoiceSchema>;
 export type ExtractionResult = z.infer<typeof ExtractionResultSchema>;
+export type Usage = z.infer<typeof UsageSchema>;
 
 export interface InvoiceLine {
   sku: string | null;

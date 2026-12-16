@@ -11,6 +11,7 @@ import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+from .base import Extraction, MediaType
 from .errors import ExtractionError
 from .pdf_text import pdf_text
 from .schema import ExtractedInvoice, InvoiceLine
@@ -39,8 +40,10 @@ class RulesExtractor:
     name = "rules"
     model: str | None = None
 
-    def extract(self, pdf: bytes) -> ExtractedInvoice:
-        return parse(pdf_text(pdf))
+    def extract(self, data: bytes, media_type: MediaType = "application/pdf") -> Extraction:
+        if media_type != "application/pdf":
+            raise ExtractionError("The rules extractor reads text PDFs only; photos need a model.")
+        return Extraction(invoice=parse(pdf_text(data)))
 
 
 def parse(text: str) -> ExtractedInvoice:

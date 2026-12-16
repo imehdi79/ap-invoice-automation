@@ -1,0 +1,55 @@
+{
+  "invoiceNumber": "4471",
+  "invoiceDate": "2026-12-12",
+  "dueDate": null,
+  "supplierName": "Werkhof Baumarkt Rieger GmbH",
+  "supplierVatId": "DE315287466",
+  "supplierIban": null,
+  "poNumber": null,
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": null,
+      "description": "Schrauben lose 4x40",
+      "quantity": "0.456",
+      "unitPrice": "2.5126",
+      "vatRate": "19",
+      "netAmount": "1.14"
+    },
+    {
+      "sku": null,
+      "description": "Silikon transparent 310ml",
+      "quantity": "2",
+      "unitPrice": "5.4538",
+      "vatRate": "19",
+      "netAmount": "10.92"
+    },
+    {
+      "sku": null,
+      "description": "Malerkrepp 38mm x 50m",
+      "quantity": "1",
+      "unitPrice": "2.7647",
+      "vatRate": "19",
+      "netAmount": "2.76"
+    },
+    {
+      "sku": null,
+      "description": "Arbeitshandschuhe Gr. 10",
+      "quantity": "1",
+      "unitPrice": "4.1933",
+      "vatRate": "19",
+      "netAmount": "4.19"
+    },
+    {
+      "sku": null,
+      "description": "Zimmerpflanze Ficus 12cm",
+      "quantity": "1",
+      "unitPrice": "7.4673",
+      "vatRate": "7",
+      "netAmount": "7.47"
+    }
+  ],
+  "netTotal": "26.48",
+  "vatTotal": "4.13",
+  "grossTotal": "30.61"
+}

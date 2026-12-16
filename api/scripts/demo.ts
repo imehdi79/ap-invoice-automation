@@ -1,5 +1,6 @@
 /**
- * Walk the sample invoices through a running stack: upload, match, review, approve, export.
+ * Walk the sample invoices through a running stack: upload, match, review, approve, export, and
+ * a summary of what extraction cost.
  *
  *   docker compose up -d --build     (from the repository root)
  *   pnpm demo                        (API_URL defaults to http://localhost:3000)
@@ -126,3 +127,21 @@ console.log(
   `\nDATEV export: ${exported.invoiceCount} invoices, ${exported.postingCount} postings -> ${exported.fileName}\n`,
 );
 console.log(new TextDecoder('windows-1252').decode(bytes));
+
+interface ExtractionMetrics {
+  extractions: number;
+  failed: number;
+  sentToReview: { count: number; share: string | null };
+  totalCostUsd: string | null;
+  latencyMs: { p50: number | null; p95: number | null };
+}
+const metrics = await call<ExtractionMetrics>('ben', 'GET', '/metrics/extraction');
+const cost =
+  metrics.totalCostUsd === null
+    ? 'no model cost (rules extractor)'
+    : `total cost ${metrics.totalCostUsd} USD`;
+console.log(
+  `Extraction: ${metrics.extractions} extractions, ${metrics.failed} failed, ` +
+    `${metrics.sentToReview.count} sent to review; ${cost}; ` +
+    `latency p50 ${metrics.latencyMs.p50 ?? '-'} ms, p95 ${metrics.latencyMs.p95 ?? '-'} ms`,
+);

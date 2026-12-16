@@ -1,0 +1,19 @@
+Metadata-Version: 2.4
+Name: invoice-extractor
+Version: 0.1.0
+Summary: Turns supplier invoice PDFs and receipt photos into structured data, with Claude, OpenAI or an offline rules baseline.
+License-Expression: MIT
+Requires-Python: >=3.12
+Requires-Dist: anthropic>=0.75
+Requires-Dist: fastapi>=0.120
+Requires-Dist: openai>=2.0
+Requires-Dist: pydantic>=2.11
+Requires-Dist: pypdf>=6.0
+Requires-Dist: python-multipart>=0.0.20
+Requires-Dist: uvicorn>=0.38
+Provides-Extra: dev
+Requires-Dist: httpx>=0.28; extra == "dev"
+Requires-Dist: pillow>=11.0; extra == "dev"
+Requires-Dist: pytest>=8.4; extra == "dev"
+Requires-Dist: reportlab>=4.4; extra == "dev"
+Requires-Dist: ruff>=0.14; extra == "dev"

@@ -166,6 +166,63 @@
       ],
       "title": "InvoiceLine",
       "type": "object"
+    },
+    "Usage": {
+      "additionalProperties": false,
+      "description": "What one extraction cost. Tokens and cost are null when no model was called (rules).",
+      "properties": {
+        "inputTokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Inputtokens"
+        },
+        "outputTokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outputtokens"
+        },
+        "costUsd": {
+          "anyOf": [
+            {
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Estimated from the price table in pricing.py; null if unknown.",
+          "title": "Costusd"
+        },
+        "latencyMs": {
+          "description": "Wall-clock time of the extraction, in milliseconds.",
+          "minimum": 0,
+          "title": "Latencyms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "inputTokens",
+        "outputTokens",
+        "costUsd",
+        "latencyMs"
+      ],
+      "title": "Usage",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -176,7 +233,8 @@
     "extractor": {
       "enum": [
         "rules",
-        "claude"
+        "claude",
+        "openai"
       ],
       "title": "Extractor",
       "type": "string"
@@ -198,13 +256,17 @@
       },
       "title": "Warnings",
       "type": "array"
+    },
+    "usage": {
+      "$ref": "#/$defs/Usage"
     }
   },
   "required": [
     "invoice",
     "extractor",
     "model",
-    "warnings"
+    "warnings",
+    "usage"
   ],
   "title": "ExtractionResult",
   "type": "object"

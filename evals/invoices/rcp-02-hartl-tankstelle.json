@@ -1,0 +1,39 @@
+{
+  "invoiceNumber": "18822",
+  "invoiceDate": "2026-12-13",
+  "dueDate": null,
+  "supplierName": "Tankstelle Hartl",
+  "supplierVatId": "DE294618733",
+  "supplierIban": null,
+  "poNumber": null,
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": null,
+      "description": "Super E10 Säule 4",
+      "quantity": "42.37",
+      "unitPrice": "1.5118",
+      "vatRate": "19",
+      "netAmount": "64.05"
+    },
+    {
+      "sku": null,
+      "description": "Kaffee groß",
+      "quantity": "1",
+      "unitPrice": "2.437",
+      "vatRate": "19",
+      "netAmount": "2.44"
+    },
+    {
+      "sku": null,
+      "description": "Laugenbrezel",
+      "quantity": "1",
+      "unitPrice": "1.1215",
+      "vatRate": "7",
+      "netAmount": "1.12"
+    }
+  ],
+  "netTotal": "67.61",
+  "vatTotal": "12.71",
+  "grossTotal": "80.32"
+}

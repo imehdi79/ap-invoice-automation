@@ -9,7 +9,7 @@ from .conftest import CASE_IDS, load_case, same_numbers
 @pytest.mark.parametrize("case_id", CASE_IDS)
 def test_reads_every_sample_layout_exactly(case_id: str) -> None:
     pdf, truth = load_case(case_id)
-    got = RulesExtractor().extract(pdf).model_dump(mode="json", by_alias=True)
+    got = RulesExtractor().extract(pdf).invoice.model_dump(mode="json", by_alias=True)
     assert same_numbers(got) == same_numbers(truth)
 
 
