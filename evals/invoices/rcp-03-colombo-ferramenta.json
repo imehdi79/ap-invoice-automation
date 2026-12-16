@@ -1,0 +1,47 @@
+{
+  "invoiceNumber": "0187-0042",
+  "invoiceDate": "2026-12-09",
+  "dueDate": null,
+  "supplierName": "FERRAMENTA COLOMBO S.N.C.",
+  "supplierVatId": "IT03901258768",
+  "supplierIban": null,
+  "poNumber": null,
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": null,
+      "description": "VITI TRUCIOLARE 4X40 CF.200",
+      "quantity": "2",
+      "unitPrice": "4.8361",
+      "vatRate": "22",
+      "netAmount": "9.68"
+    },
+    {
+      "sku": null,
+      "description": "TASSELLI NYLON 8MM CF.50",
+      "quantity": "1",
+      "unitPrice": "2.623",
+      "vatRate": "22",
+      "netAmount": "2.62"
+    },
+    {
+      "sku": null,
+      "description": "NASTRO ISOLANTE NERO",
+      "quantity": "3",
+      "unitPrice": "1.2295",
+      "vatRate": "22",
+      "netAmount": "3.69"
+    },
+    {
+      "sku": null,
+      "description": "SILICONE ACETICO BIANCO",
+      "quantity": "1",
+      "unitPrice": "3.9344",
+      "vatRate": "22",
+      "netAmount": "3.93"
+    }
+  ],
+  "netTotal": "19.92",
+  "vatTotal": "4.38",
+  "grossTotal": "24.30"
+}

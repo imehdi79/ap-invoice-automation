@@ -4,6 +4,7 @@ import { CONFIG, type AppConfig } from '../config.js';
 import { Database, isUniqueViolation } from '../db/database.js';
 import { dec } from '../domain/decimal.js';
 import { BLOCKING } from '../domain/match.js';
+import { MEDIA_TYPE_NAMES, sniffMediaType, type MediaType } from '../domain/media.js';
 import { requireRole, type Actor } from '../http/actor.js';
 import { notFound, Problem } from '../http/problem.js';
 import { enqueue } from '../queue/job-queue.js';
@@ -35,11 +36,25 @@ export class InvoicesService {
     this.settings = defaultMatchSettings(config.PRICE_TOLERANCE_PERCENT);
   }
 
-  /** Store the PDF and queue extraction. The same file twice returns the first upload. */
+  /**
+   * Store the file and queue extraction. The type is read from the file's first bytes, not from
+   * its name. The same file twice returns the first upload.
+   */
   async upload(actor: Actor, file: UploadedFile | undefined) {
-    if (!file) throw new Problem(400, 'NO_FILE', 'Send the invoice PDF as multipart field "file".');
-    if (file.buffer.subarray(0, 5).toString('latin1') !== '%PDF-') {
-      throw new Problem(415, 'NOT_A_PDF', `${file.originalname} is not a PDF.`);
+    if (!file) {
+      throw new Problem(
+        400,
+        'NO_FILE',
+        `Send the invoice as multipart field "file" (${MEDIA_TYPE_NAMES}).`,
+      );
+    }
+    const mediaType = sniffMediaType(file.buffer);
+    if (!mediaType) {
+      throw new Problem(
+        415,
+        'UNSUPPORTED_FILE_TYPE',
+        `${file.originalname} is not a ${MEDIA_TYPE_NAMES} file. Upload the invoice as one of those four types.`,
+      );
     }
     const sha256 = createHash('sha256').update(file.buffer).digest('hex');
     const existing = await this.findBySha(sha256);
@@ -49,11 +64,15 @@ export class InvoicesService {
     try {
       await this.db.tx(async (c) => {
         await c.query(
-          `insert into invoices (id, status, file_name, file_sha256, file, uploaded_by)
-           values ($1, 'received', $2, $3, $4, $5)`,
-          [id, file.originalname, sha256, file.buffer, actor.id],
+          `insert into invoices (id, status, file_name, file_sha256, file, media_type, uploaded_by)
+           values ($1, 'received', $2, $3, $4, $5, $6)`,
+          [id, file.originalname, sha256, file.buffer, mediaType, actor.id],
         );
-        await recordEvent(c, id, actor.id, 'uploaded', { fileName: file.originalname, sha256 });
+        await recordEvent(c, id, actor.id, 'uploaded', {
+          fileName: file.originalname,
+          mediaType,
+          sha256,
+        });
         await enqueue(c, 'extract', { invoiceId: id });
       });
     } catch (err) {
@@ -62,12 +81,12 @@ export class InvoicesService {
       if (raced) return { ...raced, duplicateFile: true };
       throw err;
     }
-    return { id, status: 'received', duplicateFile: false };
+    return { id, status: 'received', mediaType, duplicateFile: false };
   }
 
   private async findBySha(sha256: string) {
-    const { rows } = await this.db.query<{ id: string; status: string }>(
-      'select id, status from invoices where file_sha256 = $1',
+    const { rows } = await this.db.query<{ id: string; status: string; mediaType: MediaType }>(
+      'select id, status, media_type as "mediaType" from invoices where file_sha256 = $1',
       [sha256],
     );
     return rows[0] ?? null;
@@ -89,14 +108,21 @@ export class InvoicesService {
 
   async get(id: string) {
     const { rows } = await this.db.query(
-      `select i.id, i.status, i.file_name as "fileName", i.uploaded_by as "uploadedBy",
+      `select i.id, i.status, i.file_name as "fileName", i.media_type as "mediaType",
+              i.uploaded_by as "uploadedBy",
               i.uploaded_at as "uploadedAt", s.name as supplier, po.number as "poNumber",
               i.extraction, i.match, i.booking, i.decided_by as "decidedBy",
               i.decided_at as "decidedAt", i.decision_reason as "decisionReason",
-              i.export_id as "exportId"
+              i.export_id as "exportId",
+              case when x.invoice_id is null then null else jsonb_build_object(
+                'extractor', x.extractor, 'model', x.model,
+                'inputTokens', x.input_tokens, 'outputTokens', x.output_tokens,
+                'costUsd', x.cost_usd::text, 'latencyMs', x.latency_ms
+              ) end as usage
        from invoices i
        left join suppliers s on s.id = i.supplier_id
        left join purchase_orders po on po.id = i.po_id
+       left join extractions x on x.invoice_id = i.id
        where i.id = $1`,
       [id],
     );
@@ -110,10 +136,11 @@ export class InvoicesService {
   }
 
   async file(id: string) {
-    const { rows } = await this.db.query<{ file_name: string; file: Buffer }>(
-      'select file_name, file from invoices where id = $1',
-      [id],
-    );
+    const { rows } = await this.db.query<{
+      file_name: string;
+      file: Buffer;
+      media_type: MediaType;
+    }>('select file_name, file, media_type from invoices where id = $1', [id]);
     const row = rows[0];
     if (!row) throw notFound(`Invoice ${id}`);
     return row;

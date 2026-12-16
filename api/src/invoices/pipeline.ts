@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Database } from '../db/database.js';
+import type { MediaType } from '../domain/media.js';
 import type { Extractor } from '../extractor/extractor.js';
 import { enqueue } from '../queue/job-queue.js';
 import type { Worker } from '../queue/worker.js';
@@ -26,19 +27,27 @@ export function registerPipeline(
   worker.register('extract', {
     async run(payload) {
       const { invoiceId } = Payload.parse(payload);
-      const { rows } = await db.query<{ status: string; file_name: string; file: Buffer }>(
-        'select status, file_name, file from invoices where id = $1',
+      const { rows } = await db.query<{
+        status: string;
+        file_name: string;
+        file: Buffer;
+        media_type: MediaType;
+        extracted: boolean;
+      }>(
+        `select status, file_name, file, media_type, extraction is not null as extracted
+         from invoices where id = $1`,
         [invoiceId],
       );
       const row = rows[0];
-      if (!row || row.status !== 'received') return;
+      // Already extracted (the job ran twice): calling the model again would cost money for nothing.
+      if (!row || row.status !== 'received' || row.extracted) return;
 
-      const result = await extractor.extract(row.file_name, row.file);
+      const result = await extractor.extract(row.file_name, row.file, row.media_type);
 
       await db.tx(async (c) => {
         const updated = await c.query(
           `update invoices set extraction = $2, invoice_number = $3, invoice_date = $4, gross_total = $5
-           where id = $1 and status = 'received'`,
+           where id = $1 and status = 'received' and extraction is null`,
           [
             invoiceId,
             JSON.stringify(result),
@@ -48,10 +57,27 @@ export function registerPipeline(
           ],
         );
         if (updated.rowCount === 0) return;
+        const { usage } = result;
+        await c.query(
+          `insert into extractions
+             (invoice_id, extractor, model, input_tokens, output_tokens, cost_usd, latency_ms)
+           values ($1, $2, $3, $4, $5, $6, $7)
+           on conflict (invoice_id) do nothing`,
+          [
+            invoiceId,
+            result.extractor,
+            result.model,
+            usage.inputTokens,
+            usage.outputTokens,
+            usage.costUsd,
+            usage.latencyMs,
+          ],
+        );
         await recordEvent(c, invoiceId, 'system', 'extracted', {
           extractor: result.extractor,
           model: result.model,
           warnings: result.warnings,
+          usage,
         });
         await enqueue(c, 'match', { invoiceId });
       });

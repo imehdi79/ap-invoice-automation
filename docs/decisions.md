@@ -47,3 +47,21 @@ need no key, and it doubles as the baseline in `evals/`.
 
 **Trade-off.** The rules baseline will break on any new layout; it is not meant for production.
 Evals against Claude cost money and are run by hand (or the manual CI job), not on every push.
+
+## 5. Photos and two providers: the model records, code computes
+
+**Context.** Receipts are photographed, not scanned, and they print prices with VAT included,
+while the contract (and DATEV) want net lines. Models are good at reading and unreliable at
+arithmetic, and a portfolio of one provider says little about the design.
+
+**Decision.** Claude and OpenAI answer one JSON schema with one prompt (`printed.py`). The schema
+adds two fields the contract does not have: `pricesIncludeVat` and `uncertainFields`. Gross to net
+happens in `gross.py`: per VAT rate, the VAT is computed from the printed gross sum and the rounding
+difference goes to the largest line, so lines, VAT summary and total match the receipt to the cent.
+The eval generator implements the same rule independently to build ground truth. Uncertain fields
+become an extraction warning, which sends the invoice to review. Each extraction stores tokens,
+estimated cost and latency, and the API sums them in `/metrics/extraction`.
+
+**Trade-off.** Prices in `pricing.py` are copied by hand and go stale. The OpenAI path uses strict
+structured outputs; PDF input there relies on OpenAI's file input and was not run against the live
+API from this repository.

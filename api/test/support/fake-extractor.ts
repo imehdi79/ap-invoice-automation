@@ -1,10 +1,43 @@
 import type { ExtractedInvoice, ExtractionResult } from '../../src/domain/invoice.js';
+import type { MediaType } from '../../src/domain/media.js';
 import { Extractor } from '../../src/extractor/extractor.js';
 import { PermanentError } from '../../src/queue/job-queue.js';
 
+/**
+ * What the fake reports about one extraction, written into the fake file itself so each upload can
+ * carry its own numbers: ` extractor:claude model:claude-x tokens:1200/300 cost:0.0123 latency:850`.
+ * Without them it answers like the rules extractor: no model, no tokens, no cost, 40 ms.
+ */
+export interface FakeUsage {
+  extractor?: 'rules' | 'claude' | 'openai';
+  model?: string;
+  tokens?: [input: number, output: number];
+  cost?: string;
+  latency?: number;
+}
+
+const tags = (u: FakeUsage) =>
+  [
+    u.extractor && `extractor:${u.extractor}`,
+    u.model && `model:${u.model}`,
+    u.tokens && `tokens:${u.tokens[0]}/${u.tokens[1]}`,
+    u.cost && `cost:${u.cost}`,
+    u.latency !== undefined && `latency:${u.latency}`,
+  ]
+    .filter(Boolean)
+    .map((t) => ` ${String(t)}`)
+    .join('');
+
 /** A tiny "PDF" that names its case: the fake extractor answers from `cases` by that name. */
-export const pdf = (name: string, salt = '') =>
-  Buffer.from(`%PDF-1.7\n% case:${name}${salt}\n%%EOF\n`);
+export const pdf = (name: string, salt = '', usage: FakeUsage = {}) =>
+  Buffer.from(`%PDF-1.7\n% case:${name}${salt}${tags(usage)}\n%%EOF\n`);
+
+/** A tiny "PNG" (the real signature, then text) that names its case, like `pdf`. */
+export const png = (name: string, salt = '', usage: FakeUsage = {}) =>
+  Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.from(` case:${name}${salt}${tags(usage)}\n`),
+  ]);
 
 type Line = [
   sku: string | null,
@@ -151,12 +184,18 @@ export const cases: Record<string, ExtractedInvoice | 'unreadable'> = {
   scan: 'unreadable',
 };
 
+const tag = (text: string, key: string) => new RegExp(`\\b${key}:(\\S+)`).exec(text)?.[1];
+
 export class FakeExtractor extends Extractor {
   calls = 0;
+  /** The media type of every call, in order: what the API told the extractor the file is. */
+  mediaTypes: MediaType[] = [];
 
-  extract(_fileName: string, file: Buffer): Promise<ExtractionResult> {
+  extract(_fileName: string, file: Buffer, mediaType: MediaType): Promise<ExtractionResult> {
     this.calls++;
-    const name = /case:([a-z0-9-]+)/.exec(file.toString('latin1'))?.[1] ?? '';
+    this.mediaTypes.push(mediaType);
+    const text = file.toString('latin1');
+    const name = /case:([a-z0-9-]+)/.exec(text)?.[1] ?? '';
     const found = cases[name];
     if (found === undefined) return Promise.reject(new Error(`no fake case "${name}"`));
     if (found === 'unreadable') {
@@ -164,6 +203,19 @@ export class FakeExtractor extends Extractor {
         new PermanentError('The extractor could not read this file (422): no text layer'),
       );
     }
-    return Promise.resolve({ invoice: found, extractor: 'rules', model: null, warnings: [] });
+    const extractor = (tag(text, 'extractor') ?? 'rules') as ExtractionResult['extractor'];
+    const tokens = tag(text, 'tokens')?.split('/').map(Number);
+    return Promise.resolve({
+      invoice: found,
+      extractor,
+      model: tag(text, 'model') ?? null,
+      warnings: [],
+      usage: {
+        inputTokens: tokens?.[0] ?? null,
+        outputTokens: tokens?.[1] ?? null,
+        costUsd: tag(text, 'cost') ?? null,
+        latencyMs: Number(tag(text, 'latency') ?? '40'),
+      },
+    });
   }
 }

@@ -139,4 +139,34 @@ create index jobs_due on jobs (run_after, id) where status = 'queued';
 create index jobs_running on jobs (locked_at) where status = 'running';
 `,
   },
+  {
+    version: '002_invoice_media_type',
+    sql: /* sql */ `
+-- Invoices may arrive as PDF or as a photo. The type is sniffed from the file's first bytes on
+-- upload; everything stored before this migration was a PDF.
+alter table invoices add column media_type text not null default 'application/pdf'
+  check (media_type in ('application/pdf', 'image/png', 'image/jpeg', 'image/webp'));
+`,
+  },
+  {
+    version: '003_extractions',
+    sql: /* sql */ `
+-- What each successful extraction cost: one row per invoice, written in the same transaction as
+-- the extraction result. A failed attempt writes nothing; a job that runs twice cannot add a second
+-- row (primary key), so the metrics never count an extraction twice.
+create table extractions (
+  invoice_id text primary key references invoices (id),
+  extractor text not null check (extractor in ('rules', 'claude', 'openai')),
+  model text,
+  input_tokens int check (input_tokens >= 0),
+  output_tokens int check (output_tokens >= 0),
+  -- Estimated in USD from the extractor's price table. Null when no model was called or the
+  -- model is not in the table.
+  cost_usd numeric(18, 6),
+  latency_ms int not null check (latency_ms >= 0),
+  extracted_at timestamptz not null default now()
+);
+create index extractions_model on extractions (extractor, model);
+`,
+  },
 ];

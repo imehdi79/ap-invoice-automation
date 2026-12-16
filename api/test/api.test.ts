@@ -1,5 +1,7 @@
+import type request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { pdf } from './support/fake-extractor.js';
+import { enqueue } from '../src/queue/job-queue.js';
+import { pdf, png } from './support/fake-extractor.js';
 import { startApp, type TestApp } from './support/app.js';
 
 let t: TestApp;
@@ -11,6 +13,13 @@ afterAll(async () => {
 });
 
 type Exception = { code: string; message: string };
+
+/** supertest parser that keeps a binary body as a Buffer. */
+const binary = (r: request.Response, cb: (err: Error | null, body: Buffer) => void): void => {
+  const chunks: Buffer[] = [];
+  r.on('data', (c: Buffer) => chunks.push(c));
+  r.on('end', () => cb(null, Buffer.concat(chunks)));
+};
 
 async function upload(name: string, user = 'anna', salt = '') {
   const res = await t.http
@@ -55,13 +64,54 @@ describe('authentication and upload', () => {
     expect(res.body.status).toBe('ok');
   });
 
-  it('accepts PDFs only', async () => {
+  it('refuses a file that is not a PDF, PNG, JPEG or WebP, by its bytes', async () => {
     const res = await t.http
       .post('/invoices')
       .set('X-User', 'anna')
       .attach('file', Buffer.from('hello'), 'note.txt');
     expect(res.status).toBe(415);
-    expect(res.body.code).toBe('NOT_A_PDF');
+    expect(res.headers['content-type']).toContain('application/problem+json');
+    expect(res.body.code).toBe('UNSUPPORTED_FILE_TYPE');
+    expect(res.body.detail).toBe(
+      'note.txt is not a PDF, PNG, JPEG or WebP file. Upload the invoice as one of those four types.',
+    );
+
+    const renamed = await t.http
+      .post('/invoices')
+      .set('X-User', 'anna')
+      .attach('file', Buffer.from('plain text'), 'invoice.pdf');
+    expect(renamed.status).toBe(415);
+    expect(await t.drain()).toBe(0);
+  });
+
+  it('accepts a photographed receipt, tells the extractor it is a PNG and serves it as one', async () => {
+    const before = t.extractor.mediaTypes.length;
+    const res = await t.http
+      .post('/invoices')
+      .set('X-User', 'anna')
+      .attach('file', png('unknown-supplier', ' photo'), 'receipt.png');
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ mediaType: 'image/png', duplicateFile: false });
+    await t.drain();
+    expect(t.extractor.mediaTypes.slice(before)).toEqual(['image/png']);
+
+    const inv = await t.http.get(`/invoices/${res.body.id}`).set('X-User', 'ben');
+    expect(inv.body).toMatchObject({ mediaType: 'image/png', status: 'needs_review' });
+
+    const file = await t.http
+      .get(`/invoices/${res.body.id}/file`)
+      .set('X-User', 'ben')
+      .buffer(true)
+      .parse(binary);
+    expect(file.status).toBe(200);
+    expect(file.headers['content-type']).toBe('image/png');
+    expect((file.body as Buffer).subarray(0, 4).toString('latin1')).toBe('\x89PNG');
+
+    // Reject it so it does not count in the DATEV export or the approval tests below.
+    await t.http
+      .post(`/invoices/${res.body.id}/reject`)
+      .set('X-User', 'ben')
+      .send({ reason: 'Test receipt from an unknown shop.' });
   });
 });
 
@@ -92,8 +142,46 @@ describe('the pipeline', () => {
 
   it('recognises the same file uploaded twice', async () => {
     const again = await upload('lindner-clean');
-    expect(again).toEqual({ id: cleanId, status: 'ready', duplicateFile: true });
+    expect(again).toEqual({
+      id: cleanId,
+      status: 'ready',
+      mediaType: 'application/pdf',
+      duplicateFile: true,
+    });
     expect(await t.drain()).toBe(0);
+  });
+
+  it('shows what the extraction cost, serves the PDF as a PDF, and stores it once', async () => {
+    const inv = await t.http.get(`/invoices/${cleanId}`).set('X-User', 'ben');
+    expect(inv.body.mediaType).toBe('application/pdf');
+    expect(inv.body.usage).toEqual({
+      extractor: 'rules',
+      model: null,
+      inputTokens: null,
+      outputTokens: null,
+      costUsd: null,
+      latencyMs: 40,
+    });
+
+    const file = await t.http
+      .get(`/invoices/${cleanId}/file`)
+      .set('X-User', 'ben')
+      .buffer(true)
+      .parse(binary);
+    expect(file.headers['content-type']).toBe('application/pdf');
+
+    // The extract job running a second time, before the match moved the status on, neither calls
+    // the extractor (which would cost money again) nor counts the extraction twice.
+    const calls = t.extractor.calls;
+    await t.db.tx(async (c) => {
+      await c.query(`update invoices set status = 'received' where id = $1`, [cleanId]);
+      await enqueue(c, 'extract', { invoiceId: cleanId });
+    });
+    expect(await t.drain()).toBe(1);
+    expect(t.extractor.calls).toBe(calls);
+    await t.db.query(`update invoices set status = 'ready' where id = $1`, [cleanId]);
+    const rows = await t.db.query('select 1 from extractions where invoice_id = $1', [cleanId]);
+    expect(rows.rowCount).toBe(1);
   });
 
   it('keeps clerks from approving, and lets an approver approve a clean invoice without a reason', async () => {

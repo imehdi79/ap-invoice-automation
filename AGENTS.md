@@ -8,7 +8,8 @@ Instructions for AI coding agents working on this repository. Claude Code reads 
 An accounts payable pipeline in two services. `api/` (TypeScript, NestJS, Postgres) takes invoice
 uploads, runs the extract and match jobs on a Postgres job queue, handles approvals and writes DATEV
 exports. `extractor/` (Python, FastAPI) turns a PDF into the contract in
-`contracts/extracted-invoice.schema.json`, with Claude or an offline rules baseline. `evals/` holds
+`contracts/extracted-invoice.schema.json`, from a PDF or a photo, with Claude, OpenAI or an
+offline rules baseline. `evals/` holds
 sample invoices with ground truth and scores extractors against them.
 
 ## Commands
@@ -24,6 +25,7 @@ sample invoices with ground truth and scores extractors against them.
 | root         | `ruff check extractor evals && ruff format --check extractor evals` | Lint and format check            |
 | root         | `python evals/run.py`                           | Score the rules baseline; must stay at 100%                |
 | root         | `python evals/run.py --extractor claude`        | Score Claude. **Costs money: only when asked**             |
+| root         | `python evals/run.py --extractor openai`        | Score OpenAI. **Costs money: only when asked**             |
 | root         | `python extractor/scripts/export_schema.py`     | Regenerate the contract schema after changing the model    |
 | root         | `docker compose up -d --build --wait`           | The whole stack with demo data                             |
 
@@ -36,8 +38,12 @@ sample invoices with ground truth and scores extractors against them.
   holds the extract and match job handlers, `invoices.service.ts` upload, approve, reject, re-match.
 - `api/src/queue/`: `job-queue.ts` (enqueue, claim, retry, dead), `worker.ts` (polling loops).
 - `api/src/db/`: `migrations.ts` (SQL, append-only), `database.ts`, `seed.ts` (demo master data).
-- `extractor/app/`: `schema.py` (contract), `rules.py`, `claude.py`, `checks.py`, `main.py`.
-- `evals/`: `cases.py` (the samples), `generate.py` (PDFs and truth), `run.py` (scoring).
+- `extractor/app/`: `schema.py` (contract), `base.py` (media types, the `Extractor` protocol),
+  `printed.py` (the schema and prompt both models answer), `gross.py` (receipt prices to net),
+  `rules.py`, `claude.py`, `openai_extractor.py`, `pricing.py`, `checks.py`, `main.py`.
+- `evals/`: `manifest.json` (every case), `cases.py` and `receipts.py` (the samples), `generate.py`
+  (files and truth), `run.py` (scoring, cost and latency).
+- `api/src/metrics/`: `GET /metrics/extraction`.
 - `docs/decisions.md`: why the queue, the decimals and the approval lock look the way they do.
 
 ## Rules
@@ -52,12 +58,14 @@ sample invoices with ground truth and scores extractors against them.
 - **Job handlers are idempotent.** Check the invoice status before acting; a job can run twice.
   Enqueue jobs on the transaction's client, never after commit.
 - **Changing the contract** means: the pydantic model, `export_schema.py`, the zod schema in
-  `invoice.ts`, the tool schema in `claude.py` (a test compares them), and the truth files.
-- **Tests never call Claude or the network.** The API tests fake the extractor; the extractor tests
-  fake the Anthropic client.
+  `invoice.ts`, the model schema in `printed.py` (a test compares them), and the truth files.
+- **Models record, code computes.** The prompt asks for what is printed; arithmetic such as gross
+  to net lives in Python with unit tests. Keep the Claude and OpenAI paths on the same schema.
+- **Tests never call a model or the network.** The API tests fake the extractor; the extractor
+  tests fake the Anthropic and OpenAI clients.
 - **Migrations are append-only.** Add a new entry to `MIGRATIONS`; never edit an applied one.
 - **Sample data is invented.** Keep VAT IDs and IBANs valid but fictional; never use real ones.
-- **Secrets:** never commit `.env` files or print `ANTHROPIC_API_KEY`.
+- **Secrets:** never commit `.env` files or print `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`.
 
 ## Definition of done
 

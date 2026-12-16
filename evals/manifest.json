@@ -1,0 +1,128 @@
+[
+  {
+    "id": "inv-01-lindner-clean",
+    "file": "inv-01-lindner-clean.pdf",
+    "kind": "invoice",
+    "language": "de",
+    "rules": true
+  },
+  {
+    "id": "inv-02-lindner-boards",
+    "file": "inv-02-lindner-boards.pdf",
+    "kind": "invoice",
+    "language": "de",
+    "rules": true
+  },
+  {
+    "id": "inv-03-lindner-copy",
+    "file": "inv-03-lindner-copy.pdf",
+    "kind": "invoice",
+    "language": "de",
+    "rules": true
+  },
+  {
+    "id": "inv-04-kontor-toner",
+    "file": "inv-04-kontor-toner.pdf",
+    "kind": "invoice",
+    "language": "de",
+    "rules": true
+  },
+  {
+    "id": "inv-05-kontor-no-po",
+    "file": "inv-05-kontor-no-po.pdf",
+    "kind": "invoice",
+    "language": "de",
+    "rules": true
+  },
+  {
+    "id": "inv-06-polarbyte-services",
+    "file": "inv-06-polarbyte-services.pdf",
+    "kind": "invoice",
+    "language": "en",
+    "rules": true
+  },
+  {
+    "id": "inv-07-polarbyte-call-out",
+    "file": "inv-07-polarbyte-call-out.pdf",
+    "kind": "invoice",
+    "language": "en",
+    "rules": true
+  },
+  {
+    "id": "inv-08-brandt-unknown",
+    "file": "inv-08-brandt-unknown.pdf",
+    "kind": "invoice",
+    "language": "de",
+    "rules": true
+  },
+  {
+    "id": "inv-09-lindner-decimals",
+    "file": "inv-09-lindner-decimals.pdf",
+    "kind": "invoice",
+    "language": "de",
+    "rules": true
+  },
+  {
+    "id": "inv-10-polarbyte-hardware",
+    "file": "inv-10-polarbyte-hardware.pdf",
+    "kind": "invoice",
+    "language": "en",
+    "rules": true
+  },
+  {
+    "id": "inv-11-kontor-subscription",
+    "file": "inv-11-kontor-subscription.pdf",
+    "kind": "invoice",
+    "language": "de",
+    "rules": true
+  },
+  {
+    "id": "inv-12-lindner-concrete",
+    "file": "inv-12-lindner-concrete.pdf",
+    "kind": "invoice",
+    "language": "de",
+    "rules": true
+  },
+  {
+    "id": "inv-13-edilcorte-fattura",
+    "file": "inv-13-edilcorte-fattura.pdf",
+    "kind": "invoice",
+    "language": "it",
+    "rules": false
+  },
+  {
+    "id": "rcp-01-werkhof-baumarkt",
+    "file": "rcp-01-werkhof-baumarkt.png",
+    "kind": "receipt",
+    "language": "de",
+    "rules": false
+  },
+  {
+    "id": "rcp-02-hartl-tankstelle",
+    "file": "rcp-02-hartl-tankstelle.png",
+    "kind": "receipt",
+    "language": "de",
+    "rules": false
+  },
+  {
+    "id": "rcp-03-colombo-ferramenta",
+    "file": "rcp-03-colombo-ferramenta.png",
+    "kind": "receipt",
+    "language": "it",
+    "rules": false
+  },
+  {
+    "id": "rcp-04-fornace-edilizia",
+    "file": "rcp-04-fornace-edilizia.png",
+    "kind": "receipt",
+    "language": "it",
+    "rules": false
+  },
+  {
+    "id": "rcp-05-aurora-bar",
+    "file": "rcp-05-aurora-bar.png",
+    "kind": "receipt",
+    "language": "it",
+    "rules": false
+  }
+]

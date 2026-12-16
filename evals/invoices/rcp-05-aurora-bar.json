@@ -1,0 +1,55 @@
+{
+  "invoiceNumber": "0063-0215",
+  "invoiceDate": "2026-12-14",
+  "dueDate": null,
+  "supplierName": "BAR PASTICCERIA AURORA",
+  "supplierVatId": "IT02819370467",
+  "supplierIban": null,
+  "poNumber": null,
+  "currency": "EUR",
+  "lines": [
+    {
+      "sku": null,
+      "description": "CAFFE'",
+      "quantity": "2",
+      "unitPrice": "1.0909",
+      "vatRate": "10",
+      "netAmount": "2.18"
+    },
+    {
+      "sku": null,
+      "description": "CAPPUCCINO",
+      "quantity": "1",
+      "unitPrice": "1.4545",
+      "vatRate": "10",
+      "netAmount": "1.45"
+    },
+    {
+      "sku": null,
+      "description": "BRIOCHE CREMA",
+      "quantity": "3",
+      "unitPrice": "1.2727",
+      "vatRate": "10",
+      "netAmount": "3.82"
+    },
+    {
+      "sku": null,
+      "description": "ACQUA NAT. 0,5L",
+      "quantity": "1",
+      "unitPrice": "0.9091",
+      "vatRate": "10",
+      "netAmount": "0.91"
+    },
+    {
+      "sku": null,
+      "description": "QUOTIDIANO",
+      "quantity": "1",
+      "unitPrice": "1.6346",
+      "vatRate": "4",
+      "netAmount": "1.63"
+    }
+  ],
+  "netTotal": "9.99",
+  "vatTotal": "0.91",
+  "grossTotal": "10.90"
+}
