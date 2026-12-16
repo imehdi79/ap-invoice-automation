@@ -61,3 +61,33 @@ def receipt(**changes) -> dict:
 def printed(truth: dict, **changes) -> dict:
     """A contract invoice turned into a model answer for a document with net prices."""
     return {**copy.deepcopy(truth), "pricesIncludeVat": False, "uncertainFields": [], **changes}
+
+
+_PURCHASE = {
+    "images": [0, 1],
+    "merchant": "Baumarkt Beispiel GmbH",
+    "date": "2026-10-03",
+    "total": "36.60",
+    "currency": "EUR",
+    "vatLines": [{"rate": "19", "base": "30.76", "tax": "5.84"}],
+    "paymentMethod": "card",
+    "docNumber": "0042-0117",
+    "items": [
+        {"description": "Schrauben 4x40", "quantity": "2", "amount": "12.00"},
+        {"description": "Holzleim", "quantity": None, "amount": "27.10"},
+        {"description": "Rabatt", "quantity": None, "amount": "-2.50"},
+    ],
+    "categoryId": "materials",
+    "looksLikeInvoice": False,
+    "uncertainFields": [],
+}
+
+
+def purchase(**changes) -> dict:
+    """One purchase over two photos (a receipt in two parts), as the model records it."""
+    return {**copy.deepcopy(_PURCHASE), **changes}
+
+
+def receipt_batch(*purchases: dict) -> dict:
+    """A model's answer to a receipt batch; one default purchase when none is given."""
+    return {"purchases": list(purchases) if purchases else [purchase()]}

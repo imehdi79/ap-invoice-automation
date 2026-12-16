@@ -8,10 +8,13 @@ import openai
 import pytest
 
 from app.errors import ExtractionError, TransientError
-from app.openai_extractor import SCHEMA_NAME, OpenAIExtractor
+from app.openai_extractor import RECEIPTS_RESPONSE_FORMAT, SCHEMA_NAME, OpenAIExtractor
 from app.printed import SCHEMA, SYSTEM
+from app.receipts import SCHEMA as RECEIPTS_SCHEMA
+from app.receipts import SYSTEM as RECEIPTS_SYSTEM
+from app.receipts import Category
 
-from .answers import printed, receipt
+from .answers import printed, purchase, receipt, receipt_batch
 from .conftest import load_case, same_numbers
 
 REQUEST = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
@@ -118,3 +121,54 @@ def test_a_rejected_file_is_an_extraction_error() -> None:
     fake = FakeClient(error=status_error(openai.BadRequestError, 400))
     with pytest.raises(ExtractionError, match="could not process this file"):
         OpenAIExtractor("m", client=fake).extract(b"%PDF-")
+
+
+# Receipt batches
+
+PHOTOS = [(b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff\xe0", "image/jpeg")]
+
+
+def test_reads_several_photos_with_the_strict_receipts_schema() -> None:
+    fake = FakeClient(answer(receipt_batch(purchase(images=[1, 0]))))
+    got = OpenAIExtractor("gpt-6-luna", client=fake).read_receipts(PHOTOS, [Category("materials", "Materials")])
+
+    assert got.batch.purchases[0].images == [1, 0]
+    assert (got.input_tokens, got.output_tokens) == (1200, 300)
+    request = fake.requests[0]
+    assert (
+        request["response_format"]
+        == RECEIPTS_RESPONSE_FORMAT
+        == {
+            "type": "json_schema",
+            "json_schema": {"name": "record_receipts", "strict": True, "schema": RECEIPTS_SCHEMA},
+        }
+    )
+    assert request["max_completion_tokens"] == 8192
+    assert request["messages"][0] == {"role": "system", "content": RECEIPTS_SYSTEM}
+    content = request["messages"][1]["content"]
+    assert content[:4] == [
+        {"type": "text", "text": "Photo 0"},
+        {"type": "image_url", "image_url": {"url": "data:image/png;base64,iVBORw0KGgo="}},
+        {"type": "text", "text": "Photo 1"},
+        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,/9j/4A=="}},
+    ]
+    assert "There are 2 photos, numbered 0 to 1." in content[4]["text"]
+
+
+@pytest.mark.parametrize(
+    ("response", "message"),
+    [
+        (completion(None, refusal="I can't help with that."), "refused to record the receipts"),
+        (completion('{"purchases": [', finish_reason="length"), "cut off"),
+        (completion("not json"), "not valid JSON"),
+        (answer({"purchases": [{"images": [0]}]}), "does not fit the receipt schema"),
+    ],
+)
+def test_unusable_receipts_answers_are_extraction_errors(response: Any, message: str) -> None:
+    with pytest.raises(ExtractionError, match=message):
+        OpenAIExtractor("m", client=FakeClient(response)).read_receipts(PHOTOS)
+
+
+def test_receipts_overload_is_transient() -> None:
+    with pytest.raises(TransientError):
+        OpenAIExtractor("m", client=FakeClient(error=status_error(openai.RateLimitError, 429))).read_receipts(PHOTOS)

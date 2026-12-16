@@ -6,12 +6,15 @@ import anthropic
 import httpx
 import pytest
 
-from app.claude import SYSTEM, TOOL, TOOL_NAME, ClaudeExtractor
+from app.claude import RECEIPTS_TOOL, SYSTEM, TOOL, TOOL_NAME, ClaudeExtractor
 from app.errors import ExtractionError, TransientError
 from app.printed import PrintedInvoice, PrintedLine
+from app.receipts import SCHEMA as RECEIPTS_SCHEMA
+from app.receipts import SYSTEM as RECEIPTS_SYSTEM
+from app.receipts import Category
 from app.schema import ExtractedInvoice, InvoiceLine
 
-from .answers import receipt
+from .answers import purchase, receipt, receipt_batch
 from .conftest import load_case, same_numbers
 
 
@@ -30,8 +33,8 @@ class FakeMessages:
         return self.answer
 
 
-def tool_call(payload: dict) -> SimpleNamespace:
-    return SimpleNamespace(content=[SimpleNamespace(type="tool_use", name=TOOL_NAME, input=payload)])
+def tool_call(payload: dict, name: str = TOOL_NAME) -> SimpleNamespace:
+    return SimpleNamespace(content=[SimpleNamespace(type="tool_use", name=name, input=payload)])
 
 
 def test_sends_the_pdf_and_forces_the_tool() -> None:
@@ -136,3 +139,76 @@ def test_a_rejected_file_is_an_extraction_error() -> None:
     error = anthropic.BadRequestError("bad image", response=httpx.Response(400, request=request), body=None)
     with pytest.raises(ExtractionError, match="could not process this file"):
         ClaudeExtractor("m", messages=FakeMessages(error=error)).extract(b"%PDF-")
+
+
+# Receipt batches
+
+PHOTOS = [
+    (b"\x89PNG\r\n\x1a\n-0", "image/png"),
+    (b"\xff\xd8\xff\xe0-1", "image/jpeg"),
+    (b"\x89PNG\r\n\x1a\n-2", "image/png"),
+]
+
+
+def receipts_call(payload: dict) -> SimpleNamespace:
+    answer = tool_call(payload, "record_receipts")
+    answer.usage = SimpleNamespace(input_tokens=2100, output_tokens=380)
+    return answer
+
+
+def test_reads_several_photos_in_one_message_with_the_receipts_tool() -> None:
+    answer = receipt_batch(purchase(images=[0, 1]), purchase(images=[2], categoryId="fuel"))
+    fake = FakeMessages(receipts_call(answer))
+    categories = [Category("materials", "Building materials", "expense"), Category("fuel", "Fuel")]
+    got = ClaudeExtractor("claude-haiku-5-5", messages=fake).read_receipts(PHOTOS, categories)
+
+    assert [p.images for p in got.batch.purchases] == [[0, 1], [2]]
+    assert [p.category_id for p in got.batch.purchases] == ["materials", "fuel"]
+    assert (got.input_tokens, got.output_tokens, got.batch.warnings) == (2100, 380, [])
+    request = fake.requests[0]
+    assert request["system"] == RECEIPTS_SYSTEM
+    assert request["tools"] == [RECEIPTS_TOOL]
+    assert RECEIPTS_TOOL["input_schema"] is RECEIPTS_SCHEMA
+    assert request["tool_choice"] == {"type": "tool", "name": "record_receipts"}
+    assert request["max_tokens"] == 8192
+    content = request["messages"][0]["content"]
+    assert [block["type"] for block in content] == ["text", "image", "text", "image", "text", "image", "text"]
+    assert [content[i]["text"] for i in (0, 2, 4)] == ["Photo 0", "Photo 1", "Photo 2"]
+    for i, (data, media_type) in enumerate(PHOTOS):
+        source = content[2 * i + 1]["source"]
+        assert source["media_type"] == media_type
+        assert base64.standard_b64decode(source["data"]) == data
+    assert "- materials [expense] Building materials" in content[-1]["text"]
+
+
+def test_the_invoice_request_is_unchanged_by_receipts() -> None:
+    fake = FakeMessages(tool_call(receipt()))
+    ClaudeExtractor("m", messages=fake).extract(b"%PDF-")
+    request = fake.requests[0]
+    assert request["tools"] == [TOOL] and request["max_tokens"] == 4096
+    assert len(request["messages"][0]["content"]) == 2
+
+
+def test_receipts_without_a_tool_call_are_an_extraction_error() -> None:
+    answer = SimpleNamespace(content=[SimpleNamespace(type="text", text="No receipts here.")])
+    with pytest.raises(ExtractionError, match="did not record the receipts"):
+        ClaudeExtractor("m", messages=FakeMessages(answer)).read_receipts(PHOTOS[:1])
+
+
+def test_a_cut_off_answer_is_an_extraction_error() -> None:
+    answer = receipts_call({"purchases": []})
+    answer.stop_reason = "max_tokens"
+    with pytest.raises(ExtractionError, match="cut off"):
+        ClaudeExtractor("m", messages=FakeMessages(answer)).read_receipts(PHOTOS[:1])
+
+
+def test_receipts_connection_trouble_is_transient() -> None:
+    error = anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
+    with pytest.raises(TransientError):
+        ClaudeExtractor("m", messages=FakeMessages(error=error)).read_receipts(PHOTOS[:1])
+
+
+def test_a_receipts_answer_outside_the_schema_is_an_extraction_error() -> None:
+    fake = FakeMessages(receipts_call({"purchases": [{"images": [0]}]}))
+    with pytest.raises(ExtractionError, match="Claude's answer does not fit the receipt schema"):
+        ClaudeExtractor("m", messages=fake).read_receipts(PHOTOS[:1])
