@@ -166,10 +166,12 @@ run `python evals/generate.py`.
 
 ### In production
 
-The same approach (the model reads, code checks, a person approves what is uncertain) runs every
-day in Saldo, a private bookkeeping app I built for a small construction business: workers
-photograph receipts on site, the app reads them into expenses, flags items that do not add up or
-have no category, and a manager approves them in a queue.
+The same approach (the model reads, code checks, a person approves) runs in Saldo, a private
+bookkeeping app I built for a small construction business: workers photograph receipts on site,
+the app reads them into expenses, flags items that do not add up or have no category, and a manager
+approves them in a queue. `POST /receipts` below is that receipt reading, rebuilt here as a
+standalone service. Saldo can already send its photos to this service instead of reading them
+itself; that switch is built but not turned on yet.
 
 ### Where it could earn money
 
@@ -271,6 +273,9 @@ Instructions for coding agents are in [AGENTS.md](AGENTS.md).
   acquisitions yet.
 - The rules extractor only knows the sample invoice layouts; a model is the extractor for real
   invoices and for every photo.
+- `POST /receipts` sends the photos to the model as they were uploaded: it does not remove
+  metadata such as a GPS position, and it does not shrink large photos, which a provider may
+  refuse. A caller should strip and resize them first (Saldo does both).
 - Model prices in `pricing.py` are copied by hand from the providers' price lists; check them
   before trusting a cost figure.
 - No model eval results are published here yet: the paid runs are done by hand.
