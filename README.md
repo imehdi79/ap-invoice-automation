@@ -94,7 +94,7 @@ reads any invoice or receipt. The demo ends with the numbers from `/metrics/extr
 | `api/`       | Upload, job queue, match, approvals, DATEV export      | TypeScript, NestJS, PostgreSQL, zod, vitest           |
 | `extractor/` | PDF or photo to structured invoice                     | Python 3.13, FastAPI, pydantic, Anthropic and OpenAI SDKs |
 | `evals/`     | 13 sample invoices and 5 receipt photos, with ground truth | reportlab and Pillow (to render them), field-level scoring |
-| `contracts/` | The JSON Schema both services agree on                 | generated from the pydantic model                     |
+| `contracts/` | The JSON Schemas both services and other callers agree on | generated from the pydantic models                 |
 
 A few choices that shape the code (longer notes in [docs/decisions.md](docs/decisions.md)):
 
@@ -176,6 +176,35 @@ have no category, and a manager approves them in a queue.
 Because every extraction stores its cost and latency, the cost per document is measured, not
 guessed. That makes per-document pricing possible, for example for small businesses or tax
 advisors who still type receipts and invoices in by hand. It is not a product yet.
+
+## Receipt batches
+
+The extractor also reads a batch of receipt photos without the invoice pipeline around it.
+`POST /receipts` takes 1 to 10 photos (PNG, JPEG or WebP) and, optionally, the caller's own list of
+categories. It returns the purchases the photos show: one purchase can span several photos, such as
+a long receipt photographed in parts or a receipt with its card slip. Each purchase has the merchant,
+date, total paid, VAT lines, items, payment method, document number, a category from the caller's
+list, whether the paper looks like an invoice rather than a receipt, and the fields the model could
+not read with certainty.
+
+```bash
+curl -s localhost:8000/receipts \
+  -F files=@receipt-top.jpg -F files=@receipt-bottom.jpg -F files=@card-slip.jpg \
+  -F 'categories=[{"id": "materials", "label": "Building materials"}, {"id": "fuel", "label": "Fuel"}]' \
+  -F provider=claude
+```
+
+`provider` (`claude` or `openai`) and `model` (a model from `pricing.py`) are optional and default
+to the configured ones. The answer follows `contracts/receipt-batch.schema.json` and carries the
+usage with its estimated cost and a `promptVersion`. The rules baseline cannot read photos, so
+without an API key the endpoint answers 503.
+
+As for invoices, the model only records what is printed and code checks the rest. The answer is
+validated against the schema, then cleaned: a photo the request did not contain, or one already
+used by an earlier purchase, is removed from a purchase; a purchase left without photos is dropped;
+a category the caller did not send becomes null; lists are cut to the contract's limits. Each
+correction is listed in `warnings`. Amounts are never computed or rounded, so a total that does not
+match its items comes back as printed, for the caller to check.
 
 ## DATEV export
 

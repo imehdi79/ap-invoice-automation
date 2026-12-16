@@ -26,7 +26,7 @@ sample invoices with ground truth and scores extractors against them.
 | root         | `python evals/run.py`                           | Score the rules baseline; must stay at 100%                |
 | root         | `python evals/run.py --extractor claude`        | Score Claude. **Costs money: only when asked**             |
 | root         | `python evals/run.py --extractor openai`        | Score OpenAI. **Costs money: only when asked**             |
-| root         | `python extractor/scripts/export_schema.py`     | Regenerate the contract schema after changing the model    |
+| root         | `python extractor/scripts/export_schema.py`     | Regenerate the contract schemas after changing a model     |
 | root         | `docker compose up -d --build --wait`           | The whole stack with demo data                             |
 
 ## Map
@@ -41,6 +41,9 @@ sample invoices with ground truth and scores extractors against them.
 - `extractor/app/`: `schema.py` (contract), `base.py` (media types, the `Extractor` protocol),
   `printed.py` (the schema and prompt both models answer), `gross.py` (receipt prices to net),
   `rules.py`, `claude.py`, `openai_extractor.py`, `pricing.py`, `checks.py`, `main.py`.
+- `extractor/app/receipts.py`: `POST /receipts` (photo batches): the schema and prompt both models
+  answer, the caller's categories, the cleaning of the answer, and the contract
+  `contracts/receipt-batch.schema.json` is generated from.
 - `evals/`: `manifest.json` (every case), `cases.py` and `receipts.py` (the samples), `generate.py`
   (files and truth), `run.py` (scoring, cost and latency).
 - `api/src/metrics/`: `GET /metrics/extraction`.
@@ -59,6 +62,9 @@ sample invoices with ground truth and scores extractors against them.
   Enqueue jobs on the transaction's client, never after commit.
 - **Changing the contract** means: the pydantic model, `export_schema.py`, the zod schema in
   `invoice.ts`, the model schema in `printed.py` (a test compares them), and the truth files.
+  The receipt batch contract is used by callers outside this repository: keep its field names and
+  meaning, change `SCHEMA` and the models in `receipts.py` together, regenerate the schema file, and
+  bump `PROMPT_VERSION` when the prompt changes.
 - **Models record, code computes.** The prompt asks for what is printed; arithmetic such as gross
   to net lives in Python with unit tests. Keep the Claude and OpenAI paths on the same schema.
 - **Tests never call a model or the network.** The API tests fake the extractor; the extractor

@@ -65,3 +65,24 @@ estimated cost and latency, and the API sums them in `/metrics/extraction`.
 **Trade-off.** Prices in `pricing.py` are copied by hand and go stale. The OpenAI path uses strict
 structured outputs; PDF input there relies on OpenAI's file input and was not run against the live
 API from this repository.
+
+## 6. Receipt batches: categories from the caller, grouping cleaned in code
+
+**Context.** A caller that keeps expenses rather than supplier invoices wants several photos read at
+once, grouped into purchases and sorted into its own categories. Categories differ from caller to
+caller, and a model asked to group photos can name a photo twice, name one that was not sent, or
+make up a category.
+
+**Decision.** `POST /receipts` takes the categories with each request (id, label, optional kind),
+so the service holds no category list of its own and works for any caller. The model sees the
+labels but only an id goes back, and an id the caller did not send becomes null. The model is told
+to pick the category by what was bought, not by the kind of shop. The grouping is cleaned in code
+(`to_receipt_batch` in `receipts.py`): each photo belongs to at most one purchase, unknown photo
+indexes are dropped, a purchase without photos is dropped, and lists are cut to the contract's
+limits. Every correction becomes a warning. The schema the model answers stays strict and static,
+because limits such as maxItems are not supported the same way by both providers; the code enforces
+them for both.
+
+**Trade-off.** A long category list makes every request longer, so it is capped at 200 entries.
+Cleaning cannot fix a wrong grouping, only an impossible one: two receipts the model merged stay
+merged, and the caller sees the photos together.
