@@ -324,7 +324,7 @@ class ReceiptItem(Model):
     quantity: Annotated[str, Field(max_length=MAX_QUANTITY)] | None = Field(
         description='Quantity as printed, e.g. "2" or "1,5 kg"; null if none is printed.'
     )
-    amount: Dec = Field(description="Line amount as printed, VAT as printed; negative for a discount.")
+    amount: Dec = Field(description="The line amount as printed; negative for a discount.")
 
 
 class VatLine(Model):
